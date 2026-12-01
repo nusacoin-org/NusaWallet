@@ -1,0 +1,2215 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Nusa Wallet</title>
+
+    <!-- PWA -->
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#F4F9FF">
+    <meta name="application-name" content="Nusa Wallet">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Nusa Wallet">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <style>
+        /* Area aman (notch / bilah gestur) untuk mode terpasang */
+        #appHeader { padding-top: calc(1rem + env(safe-area-inset-top, 0px)); }
+        .fixed.bottom-0.left-0.right-0 { padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px)); }
+        #featureModal { padding-top: env(safe-area-inset-top, 0px); }
+    </style>
+    
+    <!-- Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Titillium+Web:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        nusa: {
+                            50: '#F4F9FF',
+                            100: '#E3F0FF',
+                            400: '#4DA3FF',
+                            500: '#007BFF',
+                            600: '#0056B3',
+                            800: '#004085',
+                            900: '#002B5C',
+                            950: '#001A38',
+                        },
+                        // Hijau sage (menggantikan amber/oranye bawaan Tailwind)
+                        amber: {
+                            400: '#B2C4A0',
+                            500: '#7A9468',
+                            600: '#667F56',
+                        },
+                        // Palet utama tema biru (menggantikan emerald bawaan Tailwind)
+                        emerald: {
+                            50: '#F4F9FF',
+                            100: '#E3F0FF',
+                            200: '#BBD9FF',
+                            300: '#8CC0FF',
+                            400: '#4DA3FF',
+                            500: '#007BFF',
+                            600: '#0056B3',
+                            700: '#004A9C',
+                            800: '#004085',
+                            900: '#002B5C',
+                            950: '#001A38',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root {
+            --theme-bg: #F4F9FF;
+            --theme-bg-accent: #E3F0FF;
+            --theme-card: #FFFFFF;
+            --theme-tag: #F8F9FA;
+            --theme-badge: #F1F3F5;
+            --theme-muted: #6C757D;
+            --theme-primary: #007BFF;
+            --theme-primary-dark: #0056B3;
+        }
+        body.light {
+            background: linear-gradient(180deg, var(--theme-bg-accent) 0%, var(--theme-bg) 45%, var(--theme-bg) 100%) fixed;
+            color: #212529;
+        }
+        .light .dapp-item {
+            background-color: var(--theme-card);
+            border-color: var(--theme-bg-accent);
+            box-shadow: 0 4px 20px rgba(0, 123, 255, 0.08);
+        }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            transition: background-color 0.3s, color 0.3s;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .dark .nusa-card-gradient {
+            background: linear-gradient(135deg, #0a1f3d 0%, #0b3d7a 50%, #001A38 100%);
+            border: 1px solid rgba(0, 123, 255, 0.25);
+        }
+        .light .nusa-card-gradient {
+            background: linear-gradient(135deg, #0056B3 0%, #007BFF 100%);
+            border: 1px solid rgba(0, 86, 179, 0.2);
+        }
+        
+        .nusa-glow-btn {
+            background: linear-gradient(90deg, #007BFF 0%, #0056B3 100%);
+            box-shadow: 0px 4px 15px rgba(0, 123, 255, 0.3);
+        }
+
+        .nusa-vote-btn {
+            background: linear-gradient(90deg, #9CAF88 0%, #7A9468 100%);
+            box-shadow: 0px 4px 15px rgba(122, 148, 104, 0.35);
+        }
+
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+
+        /* ===== Splash screen ===== */
+        #splash{
+            position:fixed;inset:0;z-index:99999;
+            display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;
+            background:linear-gradient(180deg,#E3F0FF 0%,#F4F9FF 100%);
+            transition:opacity .6s ease,visibility .6s ease;
+        }
+        #splash.hide{opacity:0;visibility:hidden}
+        .splash-logo-wrap{position:relative;width:140px;height:140px;display:flex;align-items:center;justify-content:center}
+        .splash-ring{
+            position:absolute;inset:0;border-radius:50%;
+            border:3px solid rgba(0,123,255,.15);border-top-color:#007BFF;
+            animation:splashSpin 1.2s linear infinite;
+        }
+        .splash-logo{
+            width:96px;height:96px;object-fit:contain;
+            animation:splashIn .8s cubic-bezier(.2,.9,.3,1.3) both, splashPulse 1.8s ease-in-out .8s infinite;
+        }
+        .splash-title{
+            color:#0056B3;font:700 24px/1 'Inter',system-ui,sans-serif;letter-spacing:1px;
+            opacity:0;animation:splashText .7s ease .5s forwards;
+        }
+        @keyframes splashSpin{to{transform:rotate(360deg)}}
+        @keyframes splashIn{from{opacity:0;transform:scale(.3) rotate(-90deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+        @keyframes splashPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+        @keyframes splashText{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+    </style>
+</head>
+<body class="light bg-[#F4F9FF] text-gray-900 dark:bg-[#0b0f19] dark:text-gray-100 min-h-screen pb-20">
+
+    <!-- Splash screen: logo Nusacoin + tulisan Nusa Wallet -->
+    <div id="splash">
+        <div class="splash-logo-wrap">
+            <div class="splash-ring"></div>
+            <img class="splash-logo" src="https://i.ibb.co.com/mCnttM0x/Logo-Nusacoin.png" alt="Nusacoin" onerror="this.onerror=null;this.src='logo.png'">
+        </div>
+        <div class="splash-title">Nusa Wallet</div>
+    </div>
+    <script>
+    (function(){
+        var start = Date.now(), MIN = 2200, MAX = 6000, done = false;
+        function hideSplash(){
+            if (done) return; done = true;
+            var s = document.getElementById('splash');
+            if (!s) return;
+            s.classList.add('hide');
+            setTimeout(function(){ if (s.parentNode) s.parentNode.removeChild(s); }, 700);
+        }
+        window.addEventListener('load', function(){
+            setTimeout(hideSplash, Math.max(0, MIN - (Date.now() - start)));
+        });
+        setTimeout(hideSplash, MAX); // jaga-jaga bila ada resource lambat
+    })();
+    </script>
+
+    <!-- Header Utama Aplikasi -->
+    <div id="appHeader" class="max-w-md mx-auto px-4 pt-4 sticky top-0 z-30 dark:bg-[#0b0f19]/90 bg-white/90 backdrop-blur-md pb-2 border-b dark:border-gray-800/50 border-gray-100">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center">
+                    <img src="logo.png" alt="Nusacoin" class="w-full h-full object-contain"
+					     onerror="this.onerror=null;this.src='https://i.ibb.co.com/xtpqpycx/Nusa.png'">
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-wide dark:text-white text-gray-900" id="headerTitle">NusaChain DApps</h1>
+                    <p class="text-xs dark:text-gray-400 text-gray-500" id="headerSubTitle" data-lang-en="Discover trusted applications across chains" data-lang-id="Jelajahi aplikasi terpercaya antar jaringan">Jelajahi aplikasi terpercaya antar jaringan</p>
+                </div>
+            </div>
+            <!-- Tombol Pengaturan Cepat -->
+            <button onclick="toggleModal(true)" class="w-9 h-9 rounded-xl dark:bg-gray-900 bg-white border dark:border-gray-800 border-[#E3F0FF] flex items-center justify-center text-gray-600 dark:text-gray-300 active:scale-95 transition">
+                <i class="fa-solid fa-sliders text-sm"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- WADAH UTAMA KONTEN -->
+    <div class="max-w-md mx-auto">
+
+        <!-- TAB DAPPS DIRECTORY (HALAMAN UTAMA) -->
+        <div id="tab-dapps" class="tab-content active px-4 pt-3">
+            
+            <!-- Hero Card Banner -->
+            <div class="nusa-card-gradient rounded-3xl p-5 mb-4 relative overflow-hidden shadow-xl text-white">
+                <div class="flex justify-between items-center mb-3">
+                    <div class="inline-block px-3 py-1 rounded-full bg-emerald-950/60 border border-emerald-400/30 text-[10px] font-semibold text-emerald-200 tracking-wider uppercase">
+                        NUSACHAIN WALLET DAPPS
+                    </div>
+                </div>
+
+                <h2 class="text-2xl font-extrabold leading-tight mb-2" data-lang-en="Welcome To NusaChain DApps" data-lang-id="Selamat Datang di NusaChain DApps">
+                    Selamat Datang di NusaChain DApps
+                </h2>
+                <p class="text-xs text-emerald-50/90 leading-relaxed mb-5" data-lang-en="Access trusted applications, products, and community destinations connected to NusaChain in one place." data-lang-id="Akses aplikasi, produk, dan destinasi komunitas terpercaya yang terhubung ke NusaChain dalam satu tempat.">
+                    Akses aplikasi, produk, dan destinasi komunitas terpercaya yang terhubung ke NusaChain dalam satu tempat.
+                </p>
+
+                <!-- Tombol Aksi Utama + Tombol Vote -->
+                <div class="flex flex-col gap-2.5">
+                    <div class="flex gap-2.5">
+                        <a href="https://www.nusachain.org/" target="_blank" rel="noopener" class="flex-1 nusa-glow-btn text-white text-xs font-semibold py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 transition active:scale-95">
+                            <i class="fa-regular fa-circle-question"></i> <span data-lang-en="Learn More" data-lang-id="Pelajari Lebih">Pelajari Lebih</span>
+                        </a>
+                        <a href="https://t.me/NusacoinX11" target="_blank" class="flex-1 bg-emerald-950/80 border border-emerald-400/30 text-emerald-200 text-xs font-semibold py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 transition active:scale-95">
+                            <i class="fa-brands fa-telegram"></i> <span data-lang-en="Community" data-lang-id="Komunitas">Komunitas</span>
+                        </a>
+                    </div>
+
+                    <!-- TOMBOL VOTE IN-APP MODAL -->
+                    <button onclick="openVoteModal()" class="w-full nusa-vote-btn text-white text-xs font-bold py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 transition active:scale-95">
+                        <i class="fa-solid fa-check-to-slot text-sm"></i>
+                        <span data-lang-en="Vote NusaCoin on Blockspot" data-lang-id="Dukung & Vote NusaCoin di Blockspot">Dukung & Vote NusaCoin di Blockspot</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Browse By Category (Kategori Lengkap) -->
+            <div class="mb-5">
+                <h3 class="text-xs font-bold text-emerald-500 dark:text-emerald-400 tracking-wider uppercase mb-3" data-lang-en="CATEGORIES" data-lang-id="KATEGORI UTAMA">KATEGORI UTAMA</h3>
+                <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+                    <button onclick="filterCategory('all')" class="cat-btn bg-emerald-500 text-white font-bold px-4 py-2 rounded-full text-xs shrink-0" data-lang-en="All" data-lang-id="Semua">Semua</button>
+                    <button onclick="filterCategory('tools')" class="cat-btn dark:bg-gray-900 bg-white border dark:border-gray-800 border-[#E3F0FF] dark:text-gray-300 text-[#6C757D] font-medium px-4 py-2 rounded-full text-xs shrink-0">Tools & Portal</button>
+                    <button onclick="filterCategory('explorers')" class="cat-btn dark:bg-gray-900 bg-white border dark:border-gray-800 border-[#E3F0FF] dark:text-gray-300 text-[#6C757D] font-medium px-4 py-2 rounded-full text-xs shrink-0">Explorers</button>
+                    <button onclick="filterCategory('pools')" class="cat-btn dark:bg-gray-900 bg-white border dark:border-gray-800 border-[#E3F0FF] dark:text-gray-300 text-[#6C757D] font-medium px-4 py-2 rounded-full text-xs shrink-0">Mining Pools</button>
+                    <button onclick="filterCategory('resources')" class="cat-btn dark:bg-gray-900 bg-white border dark:border-gray-800 border-[#E3F0FF] dark:text-gray-300 text-[#6C757D] font-medium px-4 py-2 rounded-full text-xs shrink-0">Sumber Daya</button>
+                    <button onclick="filterCategory('intro')" class="cat-btn dark:bg-gray-900 bg-white border dark:border-gray-800 border-[#E3F0FF] dark:text-gray-300 text-[#6C757D] font-medium px-4 py-2 rounded-full text-xs shrink-0">Perkenalan</button>
+                    <button onclick="filterCategory('academy')" class="cat-btn dark:bg-gray-900 bg-white border dark:border-gray-800 border-[#E3F0FF] dark:text-gray-300 text-[#6C757D] font-medium px-4 py-2 rounded-full text-xs shrink-0">Academy</button>
+                </div>
+            </div>
+
+            <!-- Input Pencarian -->
+            <div class="relative mb-6">
+                <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+                <input type="text" id="searchInput" oninput="searchCards()" onkeydown="searchKeydown(event)" enterkeyhint="go" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Cari dapps, kategori, atau tools..." data-placeholder-en="Search dapps, categories, or tools..." data-placeholder-id="Cari dapps, kategori, atau tools..." class="w-full dark:bg-gray-900/90 bg-white border dark:border-gray-800 border-gray-200 rounded-2xl py-3 pl-10 pr-4 text-xs dark:text-white text-gray-900 placeholder-gray-400 focus:outline-none focus:border-emerald-500 shadow-sm">
+            </div>
+
+            <!-- FITUR APLIKASI (otomatis dari folder assets/features/) -->
+            <div id="featuresSection" class="hidden mb-6">
+                <div class="mb-3">
+                    <h2 class="text-lg font-bold dark:text-white text-gray-900" data-lang-en="App Features" data-lang-id="Fitur Aplikasi">Fitur Aplikasi</h2>
+                    <p class="text-xs dark:text-gray-400 text-gray-500" data-lang-en="Utilities built into the app" data-lang-id="Menu &amp; utilitas bawaan aplikasi">Menu &amp; utilitas bawaan aplikasi</p>
+                </div>
+                <div id="featuresGrid" class="grid grid-cols-2 gap-3"></div>
+            </div>
+
+            <!-- Direktori Header -->
+            <div class="mb-4 flex items-center justify-between">
+                <div>
+                    <h2 class="text-lg font-bold dark:text-white text-gray-900" data-lang-en="DApps Directory" data-lang-id="Direktori DApps">Direktori Ekosistem</h2>
+                    <p class="text-xs dark:text-gray-400 text-gray-500" id="itemCountText">38 Layanan Terintegrasi</p>
+                </div>
+            </div>
+
+            <!-- HASIL LINK WEB CUSTOM (muncul saat yang diketik berupa alamat web) -->
+            <div id="customLinkResult" class="hidden mb-3.5"></div>
+
+            <!-- WADAH KARTU DAFTAR LAYANAN TERINTEGRASI -->
+            <div id="dapps-container" class="space-y-3.5">
+
+                <!-- ITEM 1: BLOCKSPOT VOTE -->
+                <div class="dapp-item cat-tools dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 relative shadow-sm">
+                    <div class="flex justify-between items-start mb-3">
+                        <div class="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500 text-2xl">
+                            <i class="fa-solid fa-check-to-slot"></i>
+                        </div>
+                        <span class="bg-amber-500/10 border border-amber-500/20 text-amber-500 text-[10px] font-semibold px-2.5 py-1 rounded-full">Vote Resmi</span>
+                    </div>
+                    <h3 class="text-base font-bold dark:text-white text-gray-900 mb-1 item-title">Blockspot.io Voting</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 leading-relaxed mb-4" data-lang-en="Vote and support NusaCoin on Blockspot.io crypto directory." data-lang-id="Dukung dan berikan vote untuk NusaCoin di direktori kripto Blockspot.io.">Dukung dan berikan vote untuk NusaCoin di direktori kripto Blockspot.io.</p>
+                    <div class="flex items-center justify-between">
+                        <span class="dark:bg-gray-800/80 bg-[#F8F9FA] dark:text-gray-300 text-[#6C757D] text-[10px] px-3 py-1.5 rounded-full font-medium"><i class="fa-solid fa-cube text-emerald-500"></i> NusaChain</span>
+                        <button onclick="openVoteModal()" class="nusa-vote-btn text-white text-xs font-semibold px-4 py-2 rounded-xl flex items-center gap-1.5"><span data-lang-en="Vote Now" data-lang-id="Vote Sekarang">Vote Sekarang</span> <i class="fa-solid fa-chevron-right text-[10px]"></i></button>
+                    </div>
+                </div>
+
+                <!-- BAGIAN TOOLS & DEVELOPER PORTAL -->
+                <div class="dapp-item cat-tools dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-solid fa-file-contract"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">Mainnet Tool</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">VeriSign Mainnet</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3" data-lang-en="Digital signature verification and validation services for documents or transactions on the Nusachain main network." data-lang-id="Layanan verifikasi dan validasi tanda tangan digital untuk dokumen atau transaksi di jaringan utama Nusachain.">Layanan verifikasi dan validasi tanda tangan digital dokumen atau transaksi pada jaringan utama (Mainnet) Nusachain.</p>
+                    <a href="https://www.nusachain.org/Tools/VeriSign-Mainnet.html" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Buka Alat <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+
+                <div class="dapp-item cat-tools dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-solid fa-vial"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">Testnet Tool</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">VeriSign Testnet</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3" data-lang-en="Testing environment (Testnet) for digital signature verification for developers." data-lang-id="Lingkungan pengujian (Testnet) untuk verifikasi tanda tangan digital bagi pengembang.">Lingkungan pengujian (Testnet) untuk verifikasi tanda tangan digital bagi pengembang sebelum melakukan rilis di Mainnet.</p>
+                    <a href="https://www.nusachain.org/Tools/VeriSign-Testnet.html" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Buka Alat <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+
+                <div class="dapp-item cat-tools dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-solid fa-id-card"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">Identitas</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">Nusa Card Tool</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3" data-lang-en="A digital card-based identity management module connected to Nusachain's assets and ecosystem." data-lang-id="Modul manajemen identitas berbasis kartu digital yang terhubung dengan aset dan ekosistem Nusachain.">Modul manajemen identitas berbasis kartu digital yang terhubung dengan aset dan ekosistem Nusachain.</p>
+                    <button onclick="openNusaCard()" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Buka DApp <i class="fa-solid fa-arrow-right text-[10px]"></i></button>
+                </div>
+
+                <div class="dapp-item cat-tools dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-solid fa-file-signature"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">Layanan Desa</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">Paya Chain</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3" data-lang-en="Concept of digital signature verification and validation service for village documents on the Nusachain main network." data-lang-id="Konsep Layanan verifikasi dan validasi tanda tangan digital dokumen desa pada jaringan utama Nusachain.">Konsep Layanan verifikasi dan validasi tanda tangan digital dokumen desa pada jaringan utama (Mainnet) Nusachain.</p>
+                    <a href="https://www.nusachain.org/Tools/Paya-Chain.html" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Buka Alat <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+
+                <div class="dapp-item cat-tools dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-solid fa-file-audio"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">Audio Reader</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">Read This File</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3" data-lang-en="Tool to read any document file with voice feature." data-lang-id="Alat untuk membaca file dokumen apapun dengan fitur suara.">Alat untuk membaca file dokumen apapun dengan fitur suara.</p>
+                    <a href="https://www.nusachain.org/Tools/Read-This-File.html" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Buka Alat <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+
+                <div class="dapp-item cat-tools dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-solid fa-cube"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">3D / AI Tool</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">TA Render</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3" data-lang-en="Rendering visualization prompting tool for architectural 3d modeling work for gemini ai." data-lang-id="Alat prompting visualisasi rendering untuk pekerjaan 3d modeling arsitektur untuk gemini ai.">Alat prompting visualisasi rendering untuk pekerjaan 3d modeling arsitektur untuk gemini ai.</p>
+                    <a href="https://ta-render.nusachain.org/" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Buka Alat <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+
+                <div class="dapp-item cat-tools dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-solid fa-robot"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">AI Bot</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">Tanya Nusa</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3" data-lang-en="A bot page to answer all questions related to Nusachain and share daily prayer guides." data-lang-id="Sebuah halaman bot untuk menjawab semua pertanyaan terkait Nusachain serta membagikan panduan Doa sehari-hari.">Sebuah halaman bot untuk menjawab semua pertanyaan terkait Nusachain serta membagikan panduan Doa sehari-hari.</p>
+                    <a href="https://tanya.nusachain.site/" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Buka Alat <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+
+                <div class="dapp-item cat-tools dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-solid fa-hashtag"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">Hash Tool</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">Blog Hash Generator</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3" data-lang-en="A tool to generate a custom cryptographic hash of a blog post to ensure the authenticity of the content." data-lang-id="Alat untuk memunculkan hash kriptografi khusus dari postingan blog guna memastikan keaslian konten.">Alat untuk memunculkan hash kriptografi khusus dari postingan blog guna memastikan keaslian konten di blockchain.</p>
+                    <a href="https://www.nusachain.org/Tools/Blog-Hash-Generator.html" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Buka Alat <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+
+                <div class="dapp-item cat-tools dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-solid fa-file-signature"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">QR Code</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">QR Code Generator</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3" data-lang-en="A versatile barcode creation tool." data-lang-id="Alat untuk membuat barcode sebaguna.">Alat untuk membuat barcode sebaguna.</p>
+                    <a href="https://www.nusachain.org/Tools/QR-Code-Generator-Nusachain.html" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Buka Alat <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+
+                <div class="dapp-item cat-tools dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-solid fa-file-signature"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">Inject Data</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">Inject Silsilah Keluarga</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3" data-lang-en="Tool for injecting family trees into the blockchain." data-lang-id="Alat untuk menginject pohon silsilah keluarga kedalam blockchain.">Alat untuk menginject pohon silsilah keluarga kedalam blockchain.</p>
+                    <a href="https://www.nusachain.org/Tools/Inject-Silsilah-Keluarga.html" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Buka Alat <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+
+                <div class="dapp-item cat-tools dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-solid fa-file-signature"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">Inject Data</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">Pendataan Ranting PBNU</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3" data-lang-en="Tool to inject PBNU organizational branch data into the blockchain." data-lang-id="Alat untuk menginject data ranting organisasi PBNU kedalam blockchain.">Alat untuk menginject data ranting organisasi PBNU kedalam blockchain.</p>
+                    <a href="https://www.nusachain.org/Tools/PBNU-Pendataan-Ranting.html" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Buka Alat <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+
+                <div class="dapp-item cat-tools dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-solid fa-file-signature"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">Profitability</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">Profitability Mining</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3" data-lang-en="Tool for calculating mining profits." data-lang-id="Alat untuk menghitung keuntungan penambangan.">Alat untuk menginject data ranting organisasi PBNU kedalam blockchain.</p>
+                    <a href="https://www.nusachain.org/Tools/Kalkulator-Mining-Nusacoin.html" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Buka Alat <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+				
+                <div class="dapp-item cat-tools dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-solid fa-cloud-sun"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">Information</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">Info Gempa & Cuaca</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3" data-lang-en="Get the latest updates on earthquakes and weather predictions from BMKG." data-lang-id="Ketahui update terkini gempa bumi dan prediksi cuaca dari bmkg.">Ketahui update terkini gempa bumi dan prediksi cuaca dari bmkg.</p>
+                    <a href="https://www.nusacoin.site/Pages/Info-Nusachain.html" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Buka Alat <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+
+                <!-- BAGIAN EXPLORERS -->
+                <div class="dapp-item cat-explorers dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-solid fa-cubes"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">Explorer</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">Scan Nusacoin (Explorer 1)</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3">Pemantau jaringan transaksi dan blok utama Nusacoin scan.nusacoin.org.</p>
+                    <a href="https://scan.nusacoin.org" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Buka Explorer <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+
+                <div class="dapp-item cat-explorers dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-solid fa-network-wired"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">Explorer</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">Taobot Explorer (Explorer 2)</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3">Nusacoin block explorer alternatif dari jaringan Taobot explorer.taobot.org.</p>
+                    <a href="https://explorer.taobot.org" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Buka Explorer <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+
+                <div class="dapp-item cat-explorers dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-solid fa-link"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">Explorer</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">Chain Nusacoin (Explorer 3)</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3">Layanan pelacak blok dan transaksi chain.nusacoin.org.</p>
+                    <a href="https://chain.nusacoin.org" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Buka Explorer <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+
+                <div class="dapp-item cat-explorers dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-solid fa-globe"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">Explorer</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">Nusacoin Main Explorer (Explorer 4)</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3">Portal explorer publik utama explorer.nusacoin.org.</p>
+                    <a href="https://explorer.nusacoin.org" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Buka Explorer <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+
+                <div class="dapp-item cat-explorers dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-solid fa-book"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">Explorer</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">Taobot Book (Explorer 5)</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3">Buku catatan transaksi dan riwayat ledger book.taobot.org.</p>
+                    <a href="https://book.taobot.org" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Buka Explorer <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+
+                <div class="dapp-item cat-explorers dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-solid fa-microscope"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">Explorer</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">NusaScan (Explorer 6)</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3">Portal explorer scan nusachain.</p>
+                    <a href="https://scan.nusachain.org" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Buka Explorer <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+
+                <div class="dapp-item cat-explorers dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-solid fa-layer-group"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">Explorer</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">Block NusaChain (Explorer 7)</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3">Layanan inspeksi data blok nusachain.</p>
+                    <a href="https://block.nusachain.org" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Buka Explorer <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+
+                <div class="dapp-item cat-explorers dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-solid fa-vial"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">Testnet</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">Testnet Explorer</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3">Portal penjelajah blok jaringan uji coba testscan.nusacoin.org.</p>
+                    <a href="https://testscan.nusacoin.org" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Buka Explorer <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+
+                <!-- BAGIAN MINING POOLS -->
+                <div class="dapp-item cat-pools dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-solid fa-hammer"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">Official Pool</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">Nusacoin Official Pool</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3">Mining pool resmi Nusacoin pool.nusacoin.org.</p>
+                    <a href="https://pool.nusacoin.org/" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Buka Pool <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+
+                <div class="dapp-item cat-pools dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-solid fa-server"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">Java Pool</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">Nusacoin Java Pool</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3">Mining pool server wilayah Jawa pooljava.nusacoin.org.</p>
+                    <a href="https://pooljava.nusacoin.org/" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Buka Pool <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+
+                <div class="dapp-item cat-pools dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-solid fa-network-wired"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">Taobot Pool</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">Taobot Pool</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3">Mining pool komunitas Taobot pool.taobot.org:8443.</p>
+                    <a href="https://pool.taobot.org:8443/" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Buka Pool <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+
+                <!-- BAGIAN SUMBER DAYA & DOMPET -->
+                <div class="dapp-item cat-resources dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-brands fa-windows"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">Wallet Software</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">Nusacoin Core Win</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3">Aplikasi dompet Nusacoin Core resmi untuk sistem operasi Windows.</p>
+                    <a href="https://github.com/TaobotX11/nusacoin/releases/download/0.26.60/nusacoin-0.26.60-win64-setupEng.exe" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Buka Sumber Daya <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+
+                <div class="dapp-item cat-resources dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-brands fa-linux"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">Wallet Software</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">Nusacoin Core Linux</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3">Aplikasi dompet Nusacoin Core resmi untuk sistem operasi Linux.</p>
+                    <a href="https://github.com/TaobotX11/nusacoin/releases/download/0.26.60/nusacoin-0.26.60-x86_64-linux-gnu.tar.gz" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Buka Sumber Daya <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+
+                <div class="dapp-item cat-resources dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-brands fa-apple"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">Wallet Software</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">Nusacoin Core MacOS</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3">Aplikasi dompet Nusacoin Core resmi untuk sistem operasi MacOS.</p>
+                    <a href="https://github.com/TaobotX11/nusacoin/releases/download/0.26.60/Nusacoin-Qt_include_README.dmg" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Buka Sumber Daya <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+
+                <div class="dapp-item cat-resources dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-solid fa-wallet"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">Wallet</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">Nusacoin Wallet</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3">Portal aplikasi dompet utama wallet.nusacoin.org.</p>
+                    <a href="https://wallet.nusacoin.org/" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Buka Sumber Daya <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+
+                <div class="dapp-item cat-resources dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-solid fa-note-sticky"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">Cold Storage</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">Nusacoin Paper Wallet</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3">Layanan pembuat dompet kertas offline paper.nusacoin.org.</p>
+                    <a href="https://paper.nusacoin.org/" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Buka Sumber Daya <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+
+                <div class="dapp-item cat-resources dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-solid fa-leaf"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">Green Wallet</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">Nusacoin Green Wallet</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3">Aplikasi dompet ramah lingkungan green.nusacoin.org.</p>
+                    <a href="https://green.nusacoin.org/" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Buka Sumber Daya <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+
+                <div class="dapp-item cat-resources dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-solid fa-globe"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">Web Wallet</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">Nusacoin Dompet Web</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3">Dompet berbasis browser langsung dompet.nusacoin.org.</p>
+                    <a href="https://dompet.nusacoin.org/" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Buka Sumber Daya <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+
+                <div class="dapp-item cat-resources dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-solid fa-mobile-screen-button"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">Mobile App</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">Taobot Wallet App</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3">Aplikasi mobile wallet dari ekosistem Taobot.</p>
+                    <a href="https://www.nusachain.org/Pages/Taobot-App.html" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Buka Sumber Daya <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+
+                <div class="dapp-item cat-resources dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-solid fa-microchip"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">Mining Tool</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">CPU Miner</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3">Software penambangan khusus prosesor (CPU Multi x64).</p>
+                    <a href="https://github.com/TaobotX11/nusacoin/releases/download/0.25.99/cpuminer-multi-rel1.3.1-x64.rar" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Unduh Miner <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+
+                <div class="dapp-item cat-resources dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-solid fa-memory"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">Mining Tool</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">GPU Miner</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3">Software penambangan GPU berbasis CUDA (CCMiner).</p>
+                    <a href="https://github.com/TaobotX11/nusacoin/releases/download/0.25.99/ccminer-2.3.1-gpucuda10.rar" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Unduh Miner <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+
+                <div class="dapp-item cat-resources cat-intro dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-solid fa-spell-check"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">Edukasi</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">Kosa Kata Nusacoin</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3">Glosarium istilah teknologi kripto dan blockchain Nusacoin.</p>
+                    <a href="https://www.nusachain.org/Pages/Kosa-Kata.html" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Buka Halaman <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+
+                <div class="dapp-item cat-resources dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-solid fa-image"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">Aset Brand</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">Nusacoin Logo Drive</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3">Google Drive direktori logo resmi Nusacoin format transparan & vektor.</p>
+                    <a href="https://drive.google.com/drive/folders/1LmQlGZTI6SdM3PY_l0Jfp873t0QLfiEJ?usp=sharing" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Buka Drive <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+
+                <div class="dapp-item cat-resources dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-solid fa-music"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">Aset Komunitas</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">Nusacoin Musik Drive</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3">Google Drive berkas lagu dan audio tema ekosistem Nusacoin.</p>
+                    <a href="https://drive.google.com/drive/folders/1ActY7EKiuLERqJTSjLRU0JKidSmWhiNL" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Buka Drive <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+
+                <!-- BAGIAN PERKENALAN & INFOTAINMENT -->
+                <div class="dapp-item cat-intro dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-solid fa-user"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">Panduan</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">Individu</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3">Panduan penggunaan dan manfaat Nusacoin untuk individu.</p>
+                    <a href="https://www.nusachain.org/Pages/Individu.html" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Buka Halaman <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+
+                <div class="dapp-item cat-intro dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-solid fa-briefcase"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">Panduan</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">Bisnis</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3">Integrasi pembayaran serta utilitas blockchain untuk sektor bisnis.</p>
+                    <a href="https://www.nusachain.org/Pages/Bisnis.html" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Buka Halaman <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+
+                <div class="dapp-item cat-intro dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-solid fa-code"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">Pengembang</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">Developer Portal</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3">Portal dokumentasi teknis dan integrasi API Nusacoin.</p>
+                    <a href="https://www.nusachain.org/Pages/Developer.html" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Buka Halaman <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+
+                <div class="dapp-item cat-intro dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-solid fa-rocket"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">Awal</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">Memulai Nusacoin</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3">Langkah awal berkenalan dan berpartisipasi dalam ekosistem.</p>
+                    <a href="https://www.nusachain.org/Pages/Memulai.html" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Buka Halaman <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+
+                <div class="dapp-item cat-intro dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-solid fa-map"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">Roadmap</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">Visi Misi & Roadmap</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3">Peta jalan pengembangan dan arah masa depan proyek Nusacoin.</p>
+                    <a href="https://www.nusachain.org/Pages/Visi-Misi.html" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Buka Halaman <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+
+                <div class="dapp-item cat-intro dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-solid fa-gears"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">Sistem</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">Cara Kerja Nusacoin</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3">Penjelasan teknis mekanisme konsensus dan algoritma X11 Nusacoin.</p>
+                    <a href="https://www.nusachain.org/Pages/Cara-Kerja.html" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Buka Halaman <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+
+                <div class="dapp-item cat-intro cat-resources dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-solid fa-file-pdf"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">Dokumen IN</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">Whitepaper IN</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3">Dokumen teknis putih resmi Nusacoin bahasa Indonesia.</p>
+                    <a href="https://docs.google.com/viewer?url=https://raw.githubusercontent.com/nusacoin-org/nusacoin.org/main/Pages/Whitepaper_Nusacoin_in.pdf" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Buka Dokumen <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+
+                <div class="dapp-item cat-intro cat-resources dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl"><i class="fa-solid fa-file-pdf"></i></div>
+                        <span class="dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium">Dokumen EN</span>
+                    </div>
+                    <h3 class="text-sm font-bold dark:text-white text-gray-900 mb-1 item-title">Whitepaper EN</h3>
+                    <p class="text-xs dark:text-gray-400 text-gray-600 mb-3">Official technical Whitepaper document in English.</p>
+                    <a href="https://docs.google.com/viewer?url=https://raw.githubusercontent.com/nusacoin-org/nusacoin.org/main/Pages/Whitepaper_Nusacoin_en.pdf" target="_blank" class="nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5">Buka Dokumen <i class="fa-solid fa-arrow-right text-[10px]"></i></a>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- TAB EMBEDDED WALLET -->
+        <div id="tab-wallet" class="tab-content relative h-[calc(100vh-130px)] w-full">
+            <iframe id="iframe-wallet" class="w-full h-full border-0" src="about:blank" allow="camera; clipboard-read; clipboard-write; fullscreen; web-share"></iframe>
+        </div>
+
+        <!-- TAB NATIVE NEWS FEED (NusaCoin Blog Terhubung) -->
+        <div id="tab-news" class="tab-content px-4 pt-3">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h2 class="text-lg font-bold dark:text-white text-gray-900" data-lang-en="NusaCoin Articles" data-lang-id="Artikel NusaCoin">Artikel NusaCoin</h2>
+                    <p class="text-xs dark:text-gray-400 text-gray-500" data-lang-en="Latest updates & ecosystem news" data-lang-id="Kabar terbaru & edukasi ekosistem">Kabar terbaru & edukasi ekosistem</p>
+                </div>
+                <button onclick="fetchNusaNews()" class="text-xs text-emerald-500 font-semibold flex items-center gap-1.5 active:scale-95 transition bg-emerald-500/10 px-3 py-1.5 rounded-full">
+                    <i class="fa-solid fa-rotate-right"></i> Refresh
+                </button>
+            </div>
+
+            <!-- Wadah Daftar Artikel Feed -->
+            <div id="news-list-container" class="space-y-4">
+                <div class="animate-pulse dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4">
+                    <div class="dark:bg-gray-800 bg-gray-200 h-44 rounded-2xl mb-3"></div>
+                    <div class="h-3 dark:bg-gray-800 bg-gray-200 rounded w-1/3 mb-2"></div>
+                    <div class="h-4 dark:bg-gray-800 bg-gray-200 rounded w-5/6 mb-2"></div>
+                    <div class="h-3 dark:bg-gray-800 bg-gray-200 rounded w-1/2"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB EMBEDDED SHOP (DISAMPING BERITA) -->
+        <div id="tab-shop" class="tab-content relative h-[calc(100vh-130px)] w-full">
+            <iframe id="iframe-shop" class="w-full h-full border-0" src="about:blank" allow="clipboard-write; fullscreen"></iframe>
+            <!-- Muncul hanya saat halaman login.html (portal Seller/Admin) terbuka -->
+            <button id="shopBackBtn" onclick="backToShop()" class="hidden absolute bottom-3 left-3 z-10 bg-emerald-500 text-white text-xs font-semibold px-3.5 py-2 rounded-full shadow-lg active:scale-95 transition">
+                <i class="fa-solid fa-arrow-left mr-1"></i><span data-lang-en="Back to Shop" data-lang-id="Kembali ke Toko">Kembali ke Toko</span>
+            </button>
+        </div>
+
+        <!-- TAB EMBEDDED SWAP -->
+        <div id="tab-swap" class="tab-content relative h-[calc(100vh-130px)] w-full">
+            <div class="h-full flex flex-col items-center justify-center text-center px-8 gap-4">
+                <div class="w-16 h-16 rounded-3xl bg-emerald-500/15 flex items-center justify-center"><i class="fa-solid fa-right-left text-2xl text-emerald-500"></i></div>
+                <h2 class="text-lg font-bold dark:text-white text-gray-900">QuTrade Swap</h2>
+                <p class="text-xs leading-relaxed dark:text-gray-400 text-gray-500" data-lang-en="QuTrade does not allow itself to be shown inside another app, so it opens in a separate window." data-lang-id="QuTrade tidak mengizinkan ditampilkan di dalam aplikasi lain, jadi dibuka di jendela terpisah.">QuTrade tidak mengizinkan ditampilkan di dalam aplikasi lain, jadi dibuka di jendela terpisah.</p>
+                <a href="https://qutrade.io/en/?market=nux_usdt" target="_blank" rel="noopener" class="nusa-glow-btn text-white text-sm font-semibold px-5 py-2.5 rounded-xl inline-flex items-center gap-2"><span data-lang-en="Open QuTrade" data-lang-id="Buka QuTrade">Buka QuTrade</span> <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i></a>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- MODAL FULLSCREEN UNTUK FITUR DARI FOLDER features/ -->
+    <div id="featureModal" class="fixed inset-0 z-50 hidden flex flex-col max-w-md mx-auto dark:bg-[#0b0f19] bg-white">
+        <div class="flex items-center justify-between px-4 py-3 dark:bg-gray-900 bg-emerald-950 border-b dark:border-gray-800 border-emerald-800 text-white">
+            <div class="flex items-center gap-2 min-w-0">
+                <i id="featureModalIcon" class="fa-solid fa-puzzle-piece text-amber-400"></i>
+                <span id="featureModalTitle" class="text-xs font-bold tracking-wide truncate">Fitur</span>
+            </div>
+            <button onclick="closeFeature()" class="w-8 h-8 shrink-0 rounded-full bg-white/10 flex items-center justify-center text-gray-300 hover:text-white active:scale-95 transition">
+                <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
+        </div>
+        <div class="flex-1 w-full relative">
+            <iframe id="featureIframe" class="w-full h-full border-0" src="about:blank" allow="camera; clipboard-read; clipboard-write; fullscreen"></iframe>
+        </div>
+    </div>
+
+    <!-- MODAL POPUP FULLSCREEN UNTUK VOTE BLOCKSPOT IN-APP -->
+    <div id="voteModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md hidden flex flex-col max-w-md mx-auto transition-all duration-300">
+        <div class="flex items-center justify-between px-4 py-3 dark:bg-gray-900 bg-emerald-950 border-b dark:border-gray-800 border-emerald-800 text-white">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-check-to-slot text-amber-400"></i>
+                <span class="text-xs font-bold tracking-wide">Blockspot.io Voting</span>
+            </div>
+            <button onclick="closeVoteModal()" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-gray-300 hover:text-white active:scale-95 transition">
+                <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
+        </div>
+        <div class="flex-1 w-full bg-white relative">
+            <iframe id="voteIframe" class="w-full h-full border-0" src="about:blank"></iframe>
+        </div>
+    </div>
+
+    <!-- Modal Pengaturan Sheet -->
+    <div id="settingsModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-end justify-center hidden opacity-0 transition-opacity duration-300" onclick="if(event.target === this) toggleModal(false)">
+        <div class="w-full max-w-md dark:bg-gray-900 bg-white border-t dark:border-gray-800 border-gray-200 rounded-t-3xl p-6 shadow-2xl transform transition-transform duration-300 translate-y-full" id="modalContainer">
+            <div class="flex items-center justify-between mb-6 pb-3 border-b dark:border-gray-800 border-gray-100">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-gear text-emerald-500 text-lg"></i>
+                    <h3 class="text-base font-bold dark:text-white text-gray-900" data-lang-en="Settings" data-lang-id="Pengaturan">Pengaturan</h3>
+                </div>
+                <button onclick="toggleModal(false)" class="text-gray-400 hover:text-gray-600 dark:hover:text-white">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Dark / Light Theme Toggle -->
+            <div class="flex items-center justify-between py-3 mb-4">
+                <div>
+                    <p class="text-sm font-semibold dark:text-white text-gray-900" data-lang-en="Appearance" data-lang-id="Tampilan Tema">Tampilan Tema</p>
+                    <p class="text-xs dark:text-gray-400 text-gray-500" id="themeStatusText">Terang (Light)</p>
+                </div>
+                <button id="themeToggleBtn" onclick="toggleTheme()" class="w-14 h-8 bg-gray-300 rounded-full p-1 flex items-center transition duration-300">
+                    <div id="themeToggleCircle" class="w-6 h-6 bg-white rounded-full shadow-md transform translate-x-0 flex items-center justify-center text-xs text-gray-800">
+                        <i id="themeIcon" class="fa-solid fa-sun"></i>
+                    </div>
+                </button>
+            </div>
+
+            <!-- Language Switcher (ID / EN) -->
+            <div class="flex items-center justify-between py-3 mb-6">
+                <div>
+                    <p class="text-sm font-semibold dark:text-white text-gray-900" data-lang-en="Language" data-lang-id="Bahasa Aplikasi">Bahasa Aplikasi</p>
+                    <p class="text-xs dark:text-gray-400 text-gray-500" id="langStatusText">Indonesia (ID)</p>
+                </div>
+                <div class="flex dark:bg-gray-800 bg-[#F1F3F5] p-1 rounded-xl border dark:border-gray-700 border-[#E3F0FF]">
+                    <button id="langBtnID" onclick="setLanguage('id')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition bg-emerald-500 text-white shadow-sm">ID</button>
+                    <button id="langBtnEN" onclick="setLanguage('en')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition text-gray-500 hover:text-gray-900 dark:hover:text-white">EN</button>
+                </div>
+            </div>
+
+            <!-- Nusa Wallet (buat/impor kunci, saldo, kirim) -->
+            <!-- Pasang aplikasi (PWA) -->
+            <button id="installBox" type="button" onclick="installPWA()" class="hidden w-full text-left mb-6 p-4 rounded-2xl dark:bg-gray-800/60 bg-gray-50 border dark:border-gray-700 border-gray-200 items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <i class="fa-solid fa-download text-emerald-500 text-lg"></i>
+                    <div>
+                        <p class="text-sm font-semibold dark:text-white text-gray-900" data-lang-en="Install app" data-lang-id="Pasang aplikasi">Pasang aplikasi</p>
+                        <p class="text-xs dark:text-gray-400 text-gray-500" data-lang-en="Add Nusa Wallet to your home screen" data-lang-id="Tambahkan Nusa Wallet ke layar utama">Tambahkan Nusa Wallet ke layar utama</p>
+                    </div>
+                </div>
+                <i class="fa-solid fa-chevron-right text-xs text-gray-400"></i>
+            </button>
+
+            <!-- Informasi Rilis Aplikasi (diisi oleh aplikasi Android; tersembunyi di browser biasa) -->
+            <div id="releaseInfoBox" class="hidden mb-6 p-4 rounded-2xl dark:bg-gray-800/60 bg-gray-50 border dark:border-gray-700 border-gray-200">
+                <div class="flex items-center gap-2 mb-3">
+                    <i class="fa-solid fa-circle-info text-emerald-500"></i>
+                    <p class="text-sm font-semibold dark:text-white text-gray-900" data-lang-en="Release Information" data-lang-id="Informasi Rilis">Informasi Rilis</p>
+                </div>
+                <div class="flex items-center justify-between text-xs py-1">
+                    <span class="dark:text-gray-400 text-gray-500" data-lang-en="App version" data-lang-id="Versi aplikasi">Versi aplikasi</span>
+                    <span id="releaseVersion" class="font-semibold dark:text-white text-gray-900">-</span>
+                </div>
+                <div class="flex items-center justify-between text-xs py-1">
+                    <span class="dark:text-gray-400 text-gray-500" data-lang-en="Release date" data-lang-id="Tanggal rilis">Tanggal rilis</span>
+                    <span id="releaseDate" class="font-semibold dark:text-white text-gray-900">-</span>
+                </div>
+            </div>
+
+            <button onclick="toggleModal(false)" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3 rounded-2xl text-xs transition" data-lang-en="Done" data-lang-id="Selesai">
+                Selesai
+            </button>
+        </div>
+    </div>
+
+    <!-- Mobile Bottom Navigation Bar -->
+    <div class="fixed bottom-0 left-0 right-0 dark:bg-gray-950/95 bg-white/95 border-t dark:border-gray-800/80 border-gray-200 backdrop-blur-lg px-2 py-2 z-40">
+        <div class="max-w-md mx-auto flex justify-around items-center text-center">
+            
+            <button onclick="switchTab('wallet', 'local:nusacard')" id="nav-wallet" class="nav-item flex flex-col items-center gap-1 dark:text-gray-400 text-gray-500 hover:text-emerald-500 transition">
+                <div class="icon-container px-2.5 py-0.5 rounded-full">
+                    <i class="fa-solid fa-wallet text-base"></i>
+                </div>
+                <span class="text-[10px] font-medium" data-lang-en="Wallet" data-lang-id="Dompet">Dompet</span>
+            </button>
+
+            <button onclick="switchTab('news')" id="nav-news" class="nav-item flex flex-col items-center gap-1 dark:text-gray-400 text-gray-500 hover:text-emerald-500 transition">
+                <div class="icon-container px-2.5 py-0.5 rounded-full">
+                    <i class="fa-solid fa-newspaper text-base"></i>
+                </div>
+                <span class="text-[10px] font-medium" data-lang-en="News" data-lang-id="Berita">Berita</span>
+            </button>
+
+            <!-- MENU SHOP BARU -->
+            <button onclick="switchTab('shop', 'features/shop.html')" id="nav-shop" class="nav-item flex flex-col items-center gap-1 dark:text-gray-400 text-gray-500 hover:text-emerald-500 transition">
+                <div class="icon-container px-2.5 py-0.5 rounded-full">
+                    <i class="fa-solid fa-bag-shopping text-base"></i>
+                </div>
+                <span class="text-[10px] font-medium" data-lang-en="Shop" data-lang-id="Toko">Shop</span>
+            </button>
+
+            <button onclick="switchTab('swap')" id="nav-swap" class="nav-item flex flex-col items-center gap-1 dark:text-gray-400 text-gray-500 hover:text-emerald-500 transition">
+                <div class="icon-container px-2.5 py-0.5 rounded-full">
+                    <i class="fa-solid fa-right-left text-base"></i>
+                </div>
+                <span class="text-[10px] font-medium" data-lang-en="Swap" data-lang-id="Tukar">Tukar</span>
+            </button>
+
+            <button onclick="switchTab('dapps')" id="nav-dapps" class="nav-item flex flex-col items-center gap-1 text-emerald-500 dark:text-emerald-400 font-semibold">
+                <div class="icon-container dark:bg-emerald-500/20 bg-emerald-100 px-2.5 py-0.5 rounded-full">
+                    <i class="fa-solid fa-globe text-base text-emerald-500 dark:text-emerald-400"></i>
+                </div>
+                <span class="text-[10px]" data-lang-en="DApps" data-lang-id="DApps">DApps</span>
+            </button>
+
+            <button onclick="toggleModal(true)" class="flex flex-col items-center gap-1 dark:text-gray-400 text-gray-500 hover:text-emerald-500 transition">
+                <div class="px-2.5 py-0.5 rounded-full">
+                    <i class="fa-solid fa-gear text-base"></i>
+                </div>
+                <span class="text-[10px] font-medium" data-lang-en="Settings" data-lang-id="Pengaturan">Pengaturan</span>
+            </button>
+
+        </div>
+    </div>
+
+    <!-- JavaScript Logika Aplikasi (Terhubung ke Blog Nusacoin) -->
+    <script>
+        let currentLang = 'id';
+        let isDarkMode = false;
+
+        // Data 7 Artikel Utama dengan Tautan Asli untuk Fallback
+        const mockNewsData = [
+            {
+                title: "Mengapa Bisnis Memilih OP_RETURN di Blockchain?",
+                link: "https://www.nusacoin.org/2026/08/mengapa-bisnis-memilih-opreturn.html",
+                category: "Artikel,Mesh,Taobot",
+                date: "11/08/2026 06:01",
+                image: "https://images.unsplash.com/photo-1639762681485-074b7f938ba0?q=80&w=600&auto=format&fit=crop"
+            },
+            {
+                title: "Kemampuan Transaksi Offline UTXO & Keunggulannya",
+                link: "https://www.nusacoin.org/2026/08/kemampuan-transaksi-offline-utxo.html",
+                category: "Artikel,Mesh,Taobot",
+                date: "10/08/2026 14:20",
+                image: "https://images.unsplash.com/photo-1559526324-4b87b5e36e44?q=80&w=600&auto=format&fit=crop"
+            },
+            {
+                title: "Mengurai Teknologi Gema Taobot: Cara Kerja & Integrasi",
+                link: "https://www.nusacoin.org/2026/08/mengurai-teknologi-gema-taobot-cara.html",
+                category: "Artikel,Taobot",
+                date: "08/08/2026 09:15",
+                image: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=600&auto=format&fit=crop"
+            },
+            {
+                title: "Panduan Mining NusaCoin Lengkap",
+                link: "https://www.nusacoin.org/2026/08/panduan-mining-nusacoin.html",
+                category: "Mining",
+                date: "05/08/2026 18:00",
+                image: "https://images.unsplash.com/photo-1518770660439-4636190af475?q=80&w=600&auto=format&fit=crop"
+            },
+            {
+                title: "Cara Kerja Sistem Voting di Blockchain",
+                link: "https://www.nusacoin.org/2026/07/cara-kerja-sistem-voting-di-blockchain.html",
+                category: "Governance",
+                date: "28/07/2026 11:30",
+                image: "https://images.unsplash.com/photo-1540910419892-4a36d2c3266c?q=80&w=600&auto=format&fit=crop"
+            },
+            {
+                title: "Cara Kerja Verifikasi Ijazah di Blockchain",
+                link: "https://www.nusacoin.org/2026/07/cara-kerja-verifikasi-ijazah-di.html",
+                category: "Edukasi",
+                date: "20/07/2026 15:45",
+                image: "https://images.unsplash.com/photo-1523240795612-9a054b0db644?q=80&w=600&auto=format&fit=crop"
+            },
+            {
+                title: "Tutorial Mining NusaCoin (NUX)",
+                link: "https://www.nusacoin.org/2026/06/tutorial-mining-nusacoin-nux.html",
+                category: "Tutorial",
+                date: "15/06/2026 10:00",
+                image: "https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?q=80&w=600&auto=format&fit=crop"
+            }
+        ];
+
+        // Pengendali Modal Vote In-App
+        function openVoteModal() {
+            // blockspot.io menolak dibuka di dalam iframe: buka di jendela terpisah
+            window.open('https://blockspot.io/coin/nusacoin/', '_blank', 'noopener');
+        }
+
+        function closeVoteModal() {
+            const modal = document.getElementById('voteModal');
+            const iframe = document.getElementById('voteIframe');
+            modal.classList.add('hidden');
+            iframe.src = 'about:blank';
+        }
+
+        // Pengendali Filter Kategori DApp
+        function filterCategory(cat) {
+            const items = document.querySelectorAll('.dapp-item');
+            const buttons = document.querySelectorAll('.cat-btn');
+
+            buttons.forEach(btn => {
+                btn.className = "cat-btn dark:bg-gray-900 bg-white border dark:border-gray-800 border-[#E3F0FF] dark:text-gray-300 text-[#6C757D] font-medium px-4 py-2 rounded-full text-xs shrink-0";
+            });
+            event.target.className = "cat-btn bg-emerald-500 text-white font-bold px-4 py-2 rounded-full text-xs shrink-0";
+
+            let count = 0;
+            items.forEach(item => {
+                if (cat === 'all' || item.classList.contains('cat-' + cat)) {
+                    item.style.display = "block";
+                    count++;
+                } else {
+                    item.style.display = "none";
+                }
+            });
+
+            document.getElementById('itemCountText').innerText = count + " Layanan Ditemukan";
+        }
+
+        // Search Filter (juga mengenali link web custom)
+        function searchCards() {
+            const raw = document.getElementById('searchInput').value.trim();
+            const query = raw.toLowerCase();
+            const items = document.querySelectorAll('.dapp-item');
+            let count = 0;
+
+            items.forEach(item => {
+                const title = item.querySelector('.item-title') ? item.querySelector('.item-title').innerText.toLowerCase() : '';
+                const desc = item.querySelector('p') ? item.querySelector('p').innerText.toLowerCase() : '';
+
+                if (title.includes(query) || desc.includes(query)) {
+                    item.style.display = "block";
+                    count++;
+                } else {
+                    item.style.display = "none";
+                }
+            });
+
+            document.getElementById('itemCountText').innerText = count + " Layanan Ditemukan";
+            renderCustomLink(raw, count);
+        }
+
+        // Ubah teks ketikan menjadi URL web yang aman (hanya http/https). null jika bukan alamat web.
+        function parseCustomUrl(text) {
+            const t = (text || '').trim();
+            if (!t || /\s/.test(t)) return null;
+            const hasScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(t);
+            if (hasScheme && !/^https?:\/\//i.test(t)) return null;      // tolak javascript:, file:, intent:, dll.
+            if (!hasScheme && /^[a-z][a-z0-9+.-]*:/i.test(t) && !/^[^\/]+:\d+(\/|$)/.test(t)) return null; // mis. javascript:alert(1), mailto:
+            const candidate = hasScheme ? t : 'https://' + t;
+            let u;
+            try { u = new URL(candidate); } catch (e) { return null; }
+            if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
+            const h = u.hostname;
+            const isIPv4 = /^\d{1,3}(\.\d{1,3}){3}$/.test(h);
+            const isDomain = /^([a-z0-9-]+\.)+[a-z]{2,}$/i.test(h);
+            if (!isIPv4 && !isDomain) return null;
+            return u.href;
+        }
+
+        function openCustomLink(url) {
+            // target _blank: dibuka di tab/jendela browser
+            window.open(url, '_blank');
+        }
+
+        function searchKeydown(e) {
+            if (e.key !== 'Enter') return;
+            const url = parseCustomUrl(document.getElementById('searchInput').value);
+            if (url) {
+                e.preventDefault();
+                openCustomLink(url);
+            }
+        }
+
+        function renderCustomLink(raw, dappCount) {
+            const box = document.getElementById('customLinkResult');
+            if (!box) return;
+            box.innerHTML = '';
+            const url = parseCustomUrl(raw);
+            const id = currentLang === 'id';
+
+            if (!url) {
+                // Bukan alamat web: bila tidak ada DApp yang cocok, beri petunjuk
+                if (raw && dappCount === 0) {
+                    const hint = document.createElement('p');
+                    hint.className = 'text-xs dark:text-gray-400 text-gray-500 text-center py-3';
+                    hint.textContent = id
+                        ? 'Tidak ada hasil. Ketik alamat web (mis. nusacoin.org) untuk membukanya langsung.'
+                        : 'No results. Type a web address (e.g. nusacoin.org) to open it directly.';
+                    box.appendChild(hint);
+                    box.classList.remove('hidden');
+                } else {
+                    box.classList.add('hidden');
+                }
+                return;
+            }
+
+            const host = new URL(url).hostname;
+            const card = document.createElement('div');
+            card.className = 'dark:bg-gray-900/60 bg-white border border-emerald-500/40 rounded-3xl p-4 shadow-sm';
+
+            const top = document.createElement('div');
+            top.className = 'flex justify-between items-start mb-2';
+            const icon = document.createElement('div');
+            icon.className = 'w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl';
+            icon.innerHTML = '<i class="fa-solid fa-globe"></i>';
+            const badge = document.createElement('span');
+            badge.className = 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 text-[10px] font-semibold px-2.5 py-1 rounded-full';
+            badge.textContent = id ? 'Link Custom' : 'Custom Link';
+            top.appendChild(icon); top.appendChild(badge);
+
+            const title = document.createElement('h3');
+            title.className = 'text-sm font-bold dark:text-white text-gray-900 mb-1';
+            title.textContent = id ? 'Buka ' + host : 'Open ' + host;
+
+            const desc = document.createElement('p');
+            desc.className = 'text-xs dark:text-gray-400 text-gray-600 mb-3 break-all';
+            desc.textContent = url;
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5';
+            btn.textContent = (id ? 'Buka Link ' : 'Open Link ');
+            btn.insertAdjacentHTML('beforeend', '<i class="fa-solid fa-arrow-right text-[10px]"></i>');
+            btn.addEventListener('click', () => openCustomLink(url));
+
+            card.appendChild(top); card.appendChild(title); card.appendChild(desc); card.appendChild(btn);
+            box.appendChild(card);
+            box.classList.remove('hidden');
+        }
+
+        // Tab Dompet memuat wallet/index.html (Nusa Wallet + Jelajah tools). Nusa Card tetap ada di features/Nusa-Card.html
+        const NUSA_CARD_URL = 'wallet/index.html';   // Nusa Wallet (PWA) dengan tab Jelajah untuk tools
+        let nusaCardLoaded = false;
+        function loadNusaCard() {
+            if (nusaCardLoaded) return;
+            const iframe = document.getElementById('iframe-wallet');
+            if (!iframe) return;
+            iframe.src = NUSA_CARD_URL;
+            nusaCardLoaded = true;
+        }
+
+        // Pengendali Navigasi Tab Utama
+        function switchTab(tabId, targetUrl = '') {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(nav => {
+                nav.className = "nav-item flex flex-col items-center gap-1 dark:text-gray-400 text-gray-500 hover:text-emerald-500 transition";
+                const iconBox = nav.querySelector('.icon-container');
+                if (iconBox) iconBox.className = "icon-container px-2.5 py-0.5 rounded-full";
+            });
+
+            const activeTab = document.getElementById('tab-' + tabId);
+            if (activeTab) activeTab.classList.add('active');
+
+            const activeNav = document.getElementById('nav-' + tabId);
+            if (activeNav) {
+                activeNav.className = "nav-item flex flex-col items-center gap-1 text-emerald-500 dark:text-emerald-400 font-semibold";
+                const iconBox = activeNav.querySelector('.icon-container');
+                if (iconBox) iconBox.className = "icon-container dark:bg-emerald-500/20 bg-emerald-100 px-2.5 py-0.5 rounded-full";
+            }
+
+            if (targetUrl === 'local:nusacard') {
+                loadNusaCard();
+            } else if (targetUrl !== '') {
+                const iframe = document.getElementById('iframe-' + tabId);
+                if (iframe && iframe.src === 'about:blank') {
+                    iframe.src = targetUrl;
+                }
+            }
+
+            const headerTitle = document.getElementById('headerTitle');
+            const headerSub = document.getElementById('headerSubTitle');
+            
+            if (tabId === 'dapps') {
+                headerTitle.innerText = "NusaChain DApps";
+                headerSub.innerText = currentLang === 'id' ? "Jelajahi aplikasi terpercaya antar jaringan" : "Discover trusted applications across chains";
+            } else if (tabId === 'wallet') {
+                headerTitle.innerText = "Nusa Wallet";
+                headerSub.innerText = "Nusacoin (NUX)";
+            } else if (tabId === 'news') {
+                headerTitle.innerText = "NusaCoin News";
+                headerSub.innerText = "nusacoin.org";
+                fetchNusaNews();
+            } else if (tabId === 'shop') {
+                headerTitle.innerText = "NusaChain Shop";
+                headerSub.innerText = "Nusa Marketplace";
+            } else if (tabId === 'swap') {
+                headerTitle.innerText = "QuTrade Swap";
+                headerSub.innerText = "qutrade.io";
+            }
+        }
+
+        // Mengambil Postingan Terkini dari Blogger secara Dinamis (Blogger Feed API)
+        async function fetchNusaNews() {
+            const container = document.getElementById('news-list-container');
+            if (!container) return;
+
+            container.innerHTML = `
+                <div class="animate-pulse dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4">
+                    <div class="dark:bg-gray-800 bg-gray-200 h-44 rounded-2xl mb-3"></div>
+                    <div class="h-3 dark:bg-gray-800 bg-gray-200 rounded w-1/3 mb-2"></div>
+                    <div class="h-4 dark:bg-gray-800 bg-gray-200 rounded w-5/6 mb-2"></div>
+                    <div class="h-3 dark:bg-gray-800 bg-gray-200 rounded w-1/2"></div>
+                </div>
+            `;
+
+            // Blogger JSONP Request
+            const blogUrl = "https://www.nusacoin.org";
+            const feedUrl = `${blogUrl}/feeds/posts/default?alt=json-in-script&max-results=10&callback=handleBloggerNewsResponse`;
+
+            const oldScript = document.getElementById('blogger-jsonp-script');
+            if (oldScript) oldScript.remove();
+
+            const script = document.createElement('script');
+            script.id = 'blogger-jsonp-script';
+            script.src = feedUrl;
+            script.onerror = function() {
+                // Tampilkan daftar tautan asli jika offline / bermasalah
+                container.innerHTML = '';
+                mockNewsData.forEach(item => {
+                    renderArticleCard(container, item.title, item.link, item.category, item.date, item.image);
+                });
+            };
+            
+            document.body.appendChild(script);
+        }
+
+        // Callback Pengolah Data JSON dari Blogger
+        function handleBloggerNewsResponse(data) {
+            const container = document.getElementById('news-list-container');
+            if (!container) return;
+
+            const entries = data && data.feed ? data.feed.entry : null;
+
+            if (!entries || entries.length === 0) {
+                container.innerHTML = '';
+                mockNewsData.forEach(item => {
+                    renderArticleCard(container, item.title, item.link, item.category, item.date, item.image);
+                });
+                return;
+            }
+
+            container.innerHTML = '';
+
+            entries.forEach(entry => {
+                const title = entry.title.$t;
+
+                let link = '#';
+                if (entry.link) {
+                    const alternateLink = entry.link.find(l => l.rel === 'alternate');
+                    if (alternateLink) link = alternateLink.href;
+                }
+
+                const publishedDate = new Date(entry.published.$t);
+                const formattedDate = publishedDate.toLocaleDateString('id-ID', {
+                    day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
+                });
+
+                let category = 'Artikel,Mesh,Taobot';
+                if (entry.category && entry.category.length > 0) {
+                    category = entry.category.map(c => c.term).join(', ');
+                }
+
+                let image = "https://images.unsplash.com/photo-1639762681485-074b7f938ba0?q=80&w=600&auto=format&fit=crop";
+                if (entry.media$thumbnail) {
+                    image = entry.media$thumbnail.url.replace('/s72-c/', '/w600-h340-c/');
+                } else if (entry.content && entry.content.$t.includes('<img')) {
+                    const imgMatch = entry.content.$t.match(/src=["']([^"']+)["']/);
+                    if (imgMatch) image = imgMatch[1];
+                }
+
+                renderArticleCard(container, title, link, category, formattedDate, image);
+            });
+        }
+
+        // Render Kartu Artikel Berita
+        function renderArticleCard(container, title, link, category, date, image) {
+            const cardHTML = `
+                <div class="dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm relative overflow-hidden transition hover:border-emerald-500/40">
+                    <div class="relative w-full h-44 rounded-2xl overflow-hidden mb-3 border border-emerald-500/30">
+                        <img src="${image}" alt="News Image" class="w-full h-full object-cover">
+                    </div>
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-[11px] font-semibold text-emerald-500 dark:text-emerald-400 truncate max-w-[200px]">${category}</span>
+                        <button onclick="shareLink('${link}')" class="text-gray-400 hover:text-emerald-500 p-1"><i class="fa-solid fa-share-nodes text-sm"></i></button>
+                    </div>
+                    <a href="${link}" target="_blank" rel="noopener noreferrer" class="block">
+                        <h3 class="text-base font-bold dark:text-white text-gray-900 leading-snug mb-2 hover:text-emerald-500 transition">${title}</h3>
+                    </a>
+                    <div class="flex items-center gap-2 text-[10px] text-gray-400">
+                        <span class="truncate max-w-[170px]">${link}</span>
+                        <span>•</span>
+                        <span>${date}</span>
+                    </div>
+                </div>
+            `;
+            container.insertAdjacentHTML('beforeend', cardHTML);
+        }
+
+        function shareLink(url) {
+            if (navigator.share) {
+                navigator.share({ title: 'NusaCoin News', url: url });
+            } else {
+                navigator.clipboard.writeText(url);
+                alert('Tautan disalin ke papan klip!');
+            }
+        }
+
+        function toggleModal(show) {
+            const modal = document.getElementById('settingsModal');
+            const container = document.getElementById('modalContainer');
+            if (show) {
+                modal.classList.remove('hidden');
+                setTimeout(() => {
+                    modal.classList.remove('opacity-0');
+                    container.classList.remove('translate-y-full');
+                }, 10);
+            } else {
+                modal.classList.add('opacity-0');
+                container.classList.add('translate-y-full');
+                setTimeout(() => modal.classList.add('hidden'), 300);
+            }
+        }
+
+        function toggleTheme() {
+            isDarkMode = !isDarkMode;
+            const body = document.body;
+            const toggleCircle = document.getElementById('themeToggleCircle');
+            const themeBtn = document.getElementById('themeToggleBtn');
+            const themeIcon = document.getElementById('themeIcon');
+            const themeStatusText = document.getElementById('themeStatusText');
+
+            if (isDarkMode) {
+                body.classList.add('dark');
+                body.classList.remove('light');
+                toggleCircle.classList.add('translate-x-6');
+                toggleCircle.classList.remove('translate-x-0');
+                themeBtn.classList.replace('bg-gray-300', 'bg-emerald-600');
+                themeIcon.classList.replace('fa-sun', 'fa-moon');
+                themeStatusText.innerText = currentLang === 'id' ? 'Gelap (Dark)' : 'Dark Theme';
+            } else {
+                body.classList.remove('dark');
+                body.classList.add('light');
+                toggleCircle.classList.remove('translate-x-6');
+                toggleCircle.classList.add('translate-x-0');
+                themeBtn.classList.replace('bg-emerald-600', 'bg-gray-300');
+                themeIcon.classList.replace('fa-moon', 'fa-sun');
+                themeStatusText.innerText = currentLang === 'id' ? 'Terang (Light)' : 'Light Theme';
+            }
+        }
+
+        // Dipanggil oleh aplikasi Android (MainActivity) setelah halaman dimuat
+        let releaseInfo = null;
+        function setAppReleaseInfo(version, isoDate) {
+            releaseInfo = { version: version, date: isoDate };
+            renderReleaseInfo();
+        }
+        function renderReleaseInfo() {
+            if (!releaseInfo) return;
+            const box = document.getElementById('releaseInfoBox');
+            if (!box) return;
+            box.classList.remove('hidden');
+            const wb = document.getElementById('walletBox');
+            if (wb) { wb.classList.remove('hidden'); wb.classList.add('flex'); }
+            document.getElementById('releaseVersion').innerText = 'v' + releaseInfo.version;
+            let text = releaseInfo.date;
+            const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(releaseInfo.date || '');
+            if (m) {
+                const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+                text = d.toLocaleDateString(currentLang === 'id' ? 'id-ID' : 'en-US',
+                    { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+            }
+            document.getElementById('releaseDate').innerText = text;
+        }
+
+        function setLanguage(lang) {
+            currentLang = lang;
+            const btnID = document.getElementById('langBtnID');
+            const btnEN = document.getElementById('langBtnEN');
+            const langStatusText = document.getElementById('langStatusText');
+
+            if (lang === 'id') {
+                btnID.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition bg-emerald-500 text-white shadow-sm";
+                btnEN.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition text-gray-500 hover:text-gray-900 dark:hover:text-white";
+                langStatusText.innerText = "Indonesia (ID)";
+            } else {
+                btnEN.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition bg-emerald-500 text-white shadow-sm";
+                btnID.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition text-gray-500 hover:text-gray-900 dark:hover:text-white";
+                langStatusText.innerText = "English (EN)";
+            }
+
+            document.querySelectorAll('[data-lang-id]').forEach(el => {
+                el.innerText = lang === 'en' ? el.getAttribute('data-lang-en') : el.getAttribute('data-lang-id');
+            });
+
+            const searchInput = document.getElementById('searchInput');
+            if (searchInput) {
+                searchInput.placeholder = lang === 'en' 
+                    ? searchInput.getAttribute('data-placeholder-en') 
+                    : searchInput.getAttribute('data-placeholder-id');
+            }
+                if (searchInput.value.trim()) searchCards(); // segarkan kartu link custom sesuai bahasa
+
+            const themeStatusText = document.getElementById('themeStatusText');
+            if (isDarkMode) {
+                themeStatusText.innerText = lang === 'id' ? 'Gelap (Dark)' : 'Dark Theme';
+            } else {
+                themeStatusText.innerText = lang === 'id' ? 'Terang (Light)' : 'Light Theme';
+            }
+            renderReleaseInfo();
+        }
+    </script>
+
+    <!-- ============================================================
+         DAFTAR DAPP TAMBAHAN
+         Cara menambah link baru: hapus tanda // pada contoh di bawah,
+         lalu ubah isinya. Satu blok { ... } = satu kartu di menu DApps.
+         Jangan lupa koma (,) setelah tanda } kalau ada blok berikutnya.
+         ============================================================ -->
+    <script>
+    const DAPPS_TAMBAHAN = [
+        // {
+        //     judul: 'Nama DApp',
+        //     deskripsi: 'Deskripsi singkat layanan (Indonesia).',
+        //     deskripsiEN: 'Short description (English).',   // opsional, supaya ikut berganti bahasa
+        //     url: 'https://contoh.com',
+        //     kategori: 'tools',     // tools | explorers | pools | resources | intro | academy  (boleh banyak: ['intro', 'resources'])
+        //     label: 'Tools',        // teks kecil di pojok kartu (opsional)
+        //     ikon: 'fa-globe',      // ikon Font Awesome (opsional)
+        //     tombol: 'Buka'         // teks tombol (opsional)
+        // },
+        {
+            judul: 'Certificate',
+            deskripsi: 'Terbitkan dan verifikasi sertifikat digital.',
+            deskripsiEN: 'Issue and verify digital certificates.',
+            url: 'https://www.nusacoin.site/Connect/Certificate.html',
+            kategori: 'tools',
+            label: 'Dokumen',
+            ikon: 'fa-certificate',
+            tombol: 'Buka Alat'
+        },
+        {
+            judul: 'Notaris',
+            deskripsi: 'Cap waktu dokumen: hash file disimpan di blockchain sebagai bukti.',
+            deskripsiEN: 'Document timestamping: the file hash is stored on the blockchain as proof.',
+            url: 'https://www.nusacoin.site/Connect/Notaris.html',
+            kategori: 'tools',
+            label: 'Dokumen',
+            ikon: 'fa-scale-balanced',
+            tombol: 'Buka Alat'
+        },
+        {
+            judul: 'Split UTXO',
+            deskripsi: 'Pecah UTXO menjadi banyak bagian kecil.',
+            deskripsiEN: 'Split a UTXO into many smaller pieces.',
+            url: 'https://www.nusacoin.site/Connect/Split-UTXO.html',
+            kategori: 'tools',
+            label: 'Keuangan',
+            ikon: 'fa-scissors',
+            tombol: 'Buka Alat'
+        },
+        {
+            judul: 'Traceability',
+            deskripsi: 'Lacak riwayat produksi produk lewat scan QR.',
+            deskripsiEN: 'Trace a product’s production history by scanning a QR code.',
+            url: 'https://www.nusacoin.site/Connect/Traceability.html',
+            kategori: 'tools',
+            label: 'Komunitas',
+            ikon: 'fa-boxes-stacked',
+            tombol: 'Buka Alat'
+        },
+        {
+            judul: 'Kas RT Koperasi',
+            deskripsi: 'Catat kas RT atau koperasi secara transparan.',
+            deskripsiEN: 'Keep neighborhood or cooperative cash records transparently.',
+            url: 'https://www.nusacoin.site/Connect/Kas-RT-Koperasi.html',
+            kategori: 'tools',
+            label: 'Keuangan',
+            ikon: 'fa-book',
+            tombol: 'Buka Alat'
+        },
+        {
+            judul: 'Tiket Event',
+            deskripsi: 'Tiket acara berbasis blockchain.',
+            deskripsiEN: 'Blockchain-based event tickets.',
+            url: 'https://www.nusacoin.site/Connect/Tiket-Event.html',
+            kategori: 'tools',
+            label: 'Keuangan',
+            ikon: 'fa-ticket',
+            tombol: 'Buka Alat'
+        },
+        {
+            judul: 'Voting',
+            deskripsi: 'Pemungutan suara yang hasilnya bisa diperiksa publik.',
+            deskripsiEN: 'Voting whose results can be checked by the public.',
+            url: 'https://www.nusacoin.site/Connect/Voting.html',
+            kategori: 'tools',
+            label: 'Komunitas',
+            ikon: 'fa-check-to-slot',
+            tombol: 'Buka Alat'
+        },
+        {
+            judul: 'Angpao THR',
+            deskripsi: 'Kirim angpao atau THR dalam NUX.',
+            deskripsiEN: 'Send angpao or holiday bonuses (THR) in NUX.',
+            url: 'https://www.nusacoin.site/Connect/Angpao-THR.html',
+            kategori: 'tools',
+            label: 'Keuangan',
+            ikon: 'fa-gift',
+            tombol: 'Buka Alat'
+        },
+        {
+            judul: 'Berburu Harta Karun',
+            deskripsi: 'Permainan berburu harta karun NUX.',
+            deskripsiEN: 'A NUX treasure hunt game.',
+            url: 'https://www.nusacoin.site/Connect/Berburu-Harta-Karun.html',
+            kategori: 'tools',
+            label: 'Komunitas',
+            ikon: 'fa-map-location-dot',
+            tombol: 'Buka Alat'
+        },
+        {
+            judul: 'Tanda Tangan Wallet',
+            deskripsi: 'Tanda tangani pesan memakai wallet Anda.',
+            deskripsiEN: 'Sign a message using your wallet.',
+            url: 'https://www.nusacoin.site/Connect/Tanda-Tangan-Wallet.html',
+            kategori: 'tools',
+            label: 'Wallet',
+            ikon: 'fa-signature',
+            tombol: 'Buka Alat'
+        },
+        {
+            judul: 'Pengirim Massal',
+            deskripsi: 'Kirim NUX ke banyak alamat sekaligus.',
+            deskripsiEN: 'Send NUX to many addresses at once.',
+            url: 'https://www.nusacoin.site/Connect/Pengirim-Massal.html',
+            kategori: 'tools',
+            label: 'Keuangan',
+            ikon: 'fa-paper-plane',
+            tombol: 'Buka Alat'
+        },
+        {
+            judul: 'Univ-Chain',
+            deskripsi: 'Verifikasi ijazah, transkrip, dan sertifikat kampus.',
+            deskripsiEN: 'Verify diplomas, transcripts, and campus certificates.',
+            url: 'https://www.nusacoin.site/Connect/Univ-Chain.html',
+            kategori: 'tools',
+            label: 'Dokumen',
+            ikon: 'fa-graduation-cap',
+            tombol: 'Buka Alat'
+        },
+        {
+            judul: 'Donasi',
+            deskripsi: 'Donasi, zakat, dan infaq dengan penyaluran yang transparan.',
+            deskripsiEN: 'Donations, zakat, and infaq with transparent distribution.',
+            url: 'https://www.nusacoin.site/Connect/Donasi.html',
+            kategori: 'tools',
+            label: 'Keuangan',
+            ikon: 'fa-hand-holding-heart',
+            tombol: 'Buka Alat'
+        },
+        {
+            judul: 'Jejak Revisi DED',
+            deskripsi: 'Catat dan telusuri riwayat revisi gambar DED (Detail Engineering Design) di blockchain.',
+            deskripsiEN: 'Record and trace the revision history of DED (Detail Engineering Design) drawings on the blockchain.',
+            url: 'https://www.nusacoin.site/Connect/Jejak-Revisi-DED.html',
+            kategori: 'tools',
+            label: 'Dokumen',
+            ikon: 'fa-compass-drafting',
+            tombol: 'Buka Alat'
+        },
+        {
+            judul: 'Kwitansi Nusachain',
+            deskripsi: 'Terbitkan kwitansi yang bisa diverifikasi lewat blockchain.',
+            deskripsiEN: 'Issue receipts that can be verified through the blockchain.',
+            url: 'https://www.nusacoin.site/Connect/Kwitansi-Nusachain.html',
+            kategori: 'tools',
+            label: 'Keuangan',
+            ikon: 'fa-receipt',
+            tombol: 'Buka Alat'
+        },
+        {
+            judul: 'Pencatatan Waris',
+            deskripsi: 'Catat data waris secara transparan dan tahan manipulasi di blockchain.',
+            deskripsiEN: 'Record inheritance data transparently and tamper-resistantly on the blockchain.',
+            url: 'https://www.nusacoin.site/Connect/Pencatatan-Waris-Nusachain.html',
+            kategori: 'tools',
+            label: 'Komunitas',
+            ikon: 'fa-scroll',
+            tombol: 'Buka Alat'
+        },
+        // ----- ACADEMY (dari halaman Tools Nusachain) -----
+        {
+            judul: 'Islami',
+            deskripsi: 'Baca quran, pelajari hadist, jadwal sholat, dan kalender hijriah.',
+            deskripsiEN: 'Read the quran, study the hadith, prayer times, and the hijri calendar.',
+            url: 'https://www.nusacoin.site/Pages/Islami-Nusachain.html',
+            kategori: 'academy',
+            label: 'Academy',
+            ikon: 'fa-book-open',
+            tombol: 'Buka'
+        },
+        {
+            judul: 'Tokenomics',
+            deskripsi: 'Pelajari pasokan, distribusi, dan ekonomi koin NUX.',
+            deskripsiEN: 'Learn about the supply, distribution, and economics of the NUX coin.',
+            url: 'https://www.nusacoin.site/Academy/Tokenomics.html',
+            kategori: 'academy',
+            label: 'Academy',
+            ikon: 'fa-chart-pie',
+            tombol: 'Buka'
+        },
+        {
+            judul: 'Pelacak Transaksi',
+            deskripsi: 'Telusuri alur transaksi NUX dengan mudah.',
+            deskripsiEN: 'Follow the flow of NUX transactions with ease.',
+            url: 'https://www.nusacoin.site/Academy/Pelacak-Transaksi.html',
+            kategori: 'academy',
+            label: 'Academy',
+            ikon: 'fa-magnifying-glass-chart',
+            tombol: 'Buka'
+        },
+        {
+            judul: 'Simulator Difficulty',
+            deskripsi: 'Simulasikan perubahan tingkat kesulitan penambangan.',
+            deskripsiEN: 'Simulate changes in mining difficulty.',
+            url: 'https://www.nusacoin.site/Academy/Simulator-Difficulty.html',
+            kategori: 'academy',
+            label: 'Academy',
+            ikon: 'fa-sliders',
+            tombol: 'Buka'
+        },
+        {
+            judul: 'Panduan Pemula',
+            deskripsi: 'Panduan langkah awal untuk mengenal dan memakai Nusacoin.',
+            deskripsiEN: 'A first-steps guide to getting to know and using Nusacoin.',
+            url: 'https://www.nusacoin.site/Academy/Panduan-Pemula.html',
+            kategori: 'academy',
+            label: 'Academy',
+            ikon: 'fa-compass',
+            tombol: 'Buka'
+        },
+        {
+            judul: 'Rich List',
+            deskripsi: 'Daftar alamat dengan saldo NUX terbesar.',
+            deskripsiEN: 'The list of addresses holding the most NUX.',
+            url: 'https://www.nusacoin.site/Academy/Rich-List.html',
+            kategori: 'academy',
+            label: 'Academy',
+            ikon: 'fa-coins',
+            tombol: 'Buka'
+        },
+        {
+            judul: 'Kuis Edukasi NUX',
+            deskripsi: 'Jawab kuis dan unduh sertifikat skornya.',
+            deskripsiEN: 'Answer the quiz and download your score certificate.',
+            url: 'https://www.nusacoin.site/Academy/Kuis-Edukasi-NUX.html',
+            kategori: 'academy',
+            label: 'Academy',
+            ikon: 'fa-circle-question',
+            tombol: 'Buka'
+        },
+        {
+            judul: 'Tambang NUX',
+            deskripsi: 'Bagaimana jika kamu seorang penambang NUX? Mainkan game simulasinya.',
+            deskripsiEN: 'What if you were a NUX miner? Play the simulation game.',
+            url: 'https://www.nusacoin.site/Academy/Tambang-NUX.html',
+            kategori: 'academy',
+            label: 'Academy',
+            ikon: 'fa-hammer',
+            tombol: 'Buka'
+        },
+        {
+            judul: 'Bubble Maps Nusacoin',
+            deskripsi: 'Peta gelembung untuk melihat sebaran kepemilikan Nusacoin.',
+            deskripsiEN: 'Bubble map to visualize how Nusacoin holdings are distributed.',
+            url: 'https://www.nusacoin.site/Academy/Bubble-Maps-Nusacoin.html',
+            kategori: 'academy',
+            label: 'Academy',
+            ikon: 'fa-circle-nodes',
+            tombol: 'Buka'
+        },
+        {
+            judul: 'Belajar Nusachain',
+            deskripsi: 'Belajar bersama Nusachain.',
+            deskripsiEN: 'Learn together with Nusachain.',
+            url: 'https://www.nusacoin.site/Academy/Belajar-Nusachain.html',
+            kategori: 'academy',
+            label: 'Academy',
+            ikon: 'fa-book-open',
+            tombol: 'Buka'
+        },
+        {
+            judul: 'Sejarah Uang Nusantara',
+            deskripsi: 'Menelusuri sejarah uang di Nusantara.',
+            deskripsiEN: 'Explore the history of money in the Nusantara archipelago.',
+            url: 'https://sejarah-uang-nusantara.pages.dev/',
+            kategori: 'academy',
+            label: 'Academy',
+            ikon: 'fa-landmark',
+            tombol: 'Buka'
+        },
+        {
+            judul: 'Nusachain untuk Negeri',
+            deskripsi: 'Materi edukasi: Nusachain untuk negeri.',
+            deskripsiEN: 'Educational material: Nusachain for the nation.',
+            url: 'https://nusachain-untuk-negeri.pages.dev/',
+            kategori: 'academy',
+            label: 'Academy',
+            ikon: 'fa-flag',
+            tombol: 'Buka'
+        },
+        {
+            judul: 'Nusacoin untuk Kita',
+            deskripsi: 'Materi edukasi: Nusacoin untuk kita semua.',
+            deskripsiEN: 'Educational material: Nusacoin for all of us.',
+            url: 'https://nusacoin-untuk-kita.pages.dev/',
+            kategori: 'academy',
+            label: 'Academy',
+            ikon: 'fa-handshake',
+            tombol: 'Buka'
+        },
+        {
+            judul: 'Bangun di Nusachain',
+            deskripsi: 'Materi edukasi: mulai membangun di atas Nusachain.',
+            deskripsiEN: 'Educational material: start building on Nusachain.',
+            url: 'https://bangun-di-nusachain.pages.dev/',
+            kategori: 'academy',
+            label: 'Academy',
+            ikon: 'fa-screwdriver-wrench',
+            tombol: 'Buka'
+        },
+        {
+            judul: 'Rilis NUX Connect',
+            deskripsi: 'Dompet ekstensi browser Nusacoin: kirim, terima, pantau saldo di testnet dan mainnet, plus panduan pasang.',
+            deskripsiEN: 'The Nusacoin browser-extension wallet: send, receive, and track balances on testnet and mainnet, with an install guide.',
+            url: 'https://www.nusacoin.org/2026/11/rilis-nux-connect-browser-extension.html',
+            kategori: 'academy',
+            label: 'Academy',
+            ikon: 'fa-puzzle-piece',
+            tombol: 'Baca Artikel'
+        },
+        {
+            judul: 'Pelacakan Produk di Nusachain',
+            deskripsi: 'Artikel tentang sistem pelacakan produk di Nusachain.',
+            deskripsiEN: 'Article about the product tracking system on Nusachain.',
+            url: 'https://www.nusacoin.org/2026/11/sistem-pelacakan-produk-di-nusachain.html',
+            kategori: 'academy',
+            label: 'Academy',
+            ikon: 'fa-tags',
+            tombol: 'Baca Artikel'
+        },
+        {
+            judul: 'Panduan NuKids untuk Murid',
+            deskripsi: 'Panduan NuKids untuk murid sekolah.',
+            deskripsiEN: 'A NuKids guide for school students.',
+            url: 'https://www.nusacoin.org/2026/11/panduan-nukids-murid-sekolah.html',
+            kategori: 'academy',
+            label: 'Academy',
+            ikon: 'fa-school',
+            tombol: 'Baca Artikel'
+        },
+        {
+            judul: 'Use Case Lightning Network',
+            deskripsi: 'Bagaimana use case Lightning Network di Nusachain.',
+            deskripsiEN: 'How Lightning Network use cases work on Nusachain.',
+            url: 'https://www.nusacoin.org/2026/11/bagaimana-use-case-lightning-network-di_01642310972.html',
+            kategori: 'academy',
+            label: 'Academy',
+            ikon: 'fa-bolt',
+            tombol: 'Baca Artikel'
+        },
+        {
+            judul: 'Nusacoin Lightning Network',
+            deskripsi: 'Artikel tentang Lightning Network untuk Nusacoin.',
+            deskripsiEN: 'Article about the Lightning Network for Nusacoin.',
+            url: 'https://www.nusacoin.org/2026/10/nusacoin-lightning-network.html',
+            kategori: 'academy',
+            label: 'Academy',
+            ikon: 'fa-bolt-lightning',
+            tombol: 'Baca Artikel'
+        },
+        {
+            judul: 'Electrum Nusachain Live',
+            deskripsi: 'Kabar Electrum Nusachain yang kini aktif.',
+            deskripsiEN: 'News that Electrum Nusachain is now live.',
+            url: 'https://www.nusacoin.org/2026/10/electrum-nusachain-live-now_01785703358.html',
+            kategori: 'academy',
+            label: 'Academy',
+            ikon: 'fa-plug',
+            tombol: 'Baca Artikel'
+        },
+        {
+            judul: 'Alasan Ilmiah Mengapa AI Super Canggih',
+            deskripsi: 'Artikel tentang alasan ilmiah di balik AI yang super canggih.',
+            deskripsiEN: 'Article on the scientific reasons behind super-advanced AI.',
+            url: 'https://www.nusacoin.org/2026/09/alasan-ilmiah-mengapa-ai-super-canggih.html',
+            kategori: 'academy',
+            label: 'Academy',
+            ikon: 'fa-robot',
+            tombol: 'Baca Artikel'
+        },
+        {
+            judul: 'Mengapa Bisnis Memilih OP_RETURN',
+            deskripsi: 'Artikel tentang alasan bisnis memakai OP_RETURN.',
+            deskripsiEN: 'Article on why businesses use OP_RETURN.',
+            url: 'https://www.nusacoin.org/2026/08/mengapa-bisnis-memilih-opreturn.html',
+            kategori: 'academy',
+            label: 'Academy',
+            ikon: 'fa-building',
+            tombol: 'Baca Artikel'
+        },
+        {
+            judul: 'Transaksi Offline UTXO',
+            deskripsi: 'Artikel tentang kemampuan transaksi offline pada UTXO.',
+            deskripsiEN: 'Article on offline transaction capability with UTXO.',
+            url: 'https://www.nusacoin.org/2026/08/kemampuan-transaksi-offline-utxo.html',
+            kategori: 'academy',
+            label: 'Academy',
+            ikon: 'fa-signal',
+            tombol: 'Baca Artikel'
+        },
+        {
+            judul: 'Teknologi Gema Taobot',
+            deskripsi: 'Mengurai teknologi Gema Taobot dan cara kerjanya.',
+            deskripsiEN: 'Breaking down Taobot Echo (Gema) technology and how it works.',
+            url: 'https://www.nusacoin.org/2026/08/mengurai-teknologi-gema-taobot-cara.html',
+            kategori: 'academy',
+            label: 'Academy',
+            ikon: 'fa-tower-broadcast',
+            tombol: 'Baca Artikel'
+        },
+        {
+            judul: 'Panduan Mining Nusacoin',
+            deskripsi: 'Panduan menambang Nusacoin.',
+            deskripsiEN: 'A guide to mining Nusacoin.',
+            url: 'https://www.nusacoin.org/2026/08/panduan-mining-nusacoin.html',
+            kategori: 'academy',
+            label: 'Academy',
+            ikon: 'fa-microchip',
+            tombol: 'Baca Artikel'
+        },
+        {
+            judul: 'Cara Kerja Voting di Blockchain',
+            deskripsi: 'Cara kerja sistem voting di blockchain.',
+            deskripsiEN: 'How the voting system works on the blockchain.',
+            url: 'https://www.nusacoin.org/2026/07/cara-kerja-sistem-voting-di-blockchain.html',
+            kategori: 'academy',
+            label: 'Academy',
+            ikon: 'fa-check-to-slot',
+            tombol: 'Baca Artikel'
+        },
+        {
+            judul: 'Cara Kerja Verifikasi Ijazah',
+            deskripsi: 'Cara kerja verifikasi ijazah lewat blockchain.',
+            deskripsiEN: 'How diploma verification works through the blockchain.',
+            url: 'https://www.nusacoin.org/2026/07/cara-kerja-verifikasi-ijazah-di.html',
+            kategori: 'academy',
+            label: 'Academy',
+            ikon: 'fa-graduation-cap',
+            tombol: 'Baca Artikel'
+        },
+        {
+            judul: 'Fitur PSBT',
+            deskripsi: 'Fitur PSBT (Partially Signed Bitcoin Transaction).',
+            deskripsiEN: 'The PSBT (Partially Signed Bitcoin Transaction) feature.',
+            url: 'https://www.nusacoin.org/2026/04/fitur-psbt-partially-signed-bitcoin.html',
+            kategori: 'academy',
+            label: 'Academy',
+            ikon: 'fa-file-signature',
+            tombol: 'Baca Artikel'
+        },
+    ];
+
+    // ----- Bagian di bawah ini tidak perlu diubah -----
+    (function renderDappsTambahan() {
+        const box = document.getElementById('dapps-container');
+        if (!box) return;
+        const el = (tag, cls, text) => {
+            const n = document.createElement(tag);
+            if (cls) n.className = cls;
+            if (text !== undefined) n.textContent = text;
+            return n;
+        };
+
+        DAPPS_TAMBAHAN.forEach(d => {
+            if (!d || !d.judul || !d.url) return;
+            const url = parseCustomUrl(d.url);
+            if (!url) { console.warn('DApp dilewati, URL tidak valid:', d.judul, d.url); return; }
+
+            const cats = [].concat(d.kategori || 'tools').filter(c => /^[a-z]+$/.test(c));
+            const card = el('div', 'dapp-item ' + cats.map(c => 'cat-' + c).join(' ') +
+                ' dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm');
+
+            const top = el('div', 'flex justify-between items-start mb-2');
+            const icon = el('div', 'w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500 text-xl');
+            const ik = el('i', 'fa-solid ' + (/^fa-[a-z0-9-]+$/.test(d.ikon || '') ? d.ikon : 'fa-globe'));
+            icon.appendChild(ik);
+            top.appendChild(icon);
+            if (d.label) top.appendChild(el('span', 'dark:bg-gray-800 bg-[#F1F3F5] text-[#6C757D] text-[10px] px-2.5 py-1 rounded-full font-medium', d.label));
+
+            const title = el('h3', 'text-sm font-bold dark:text-white text-gray-900 mb-1 item-title', d.judul);
+            const desc = el('p', 'text-xs dark:text-gray-400 text-gray-600 mb-3', d.deskripsi || '');
+            if (d.deskripsi && d.deskripsiEN) {
+                desc.setAttribute('data-lang-id', d.deskripsi);
+                desc.setAttribute('data-lang-en', d.deskripsiEN);
+            }
+
+            const a = el('a', 'nusa-glow-btn text-white text-xs font-semibold px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5');
+            a.href = url;
+            a.target = '_blank';
+            a.rel = 'noopener';
+            a.appendChild(document.createTextNode((d.tombol || 'Buka') + ' '));
+            a.appendChild(el('i', 'fa-solid fa-arrow-right text-[10px]'));
+
+            card.append(top, title, desc, a);
+            box.appendChild(card);
+        });
+
+        // Hitungan layanan dihitung otomatis dari jumlah kartu
+        const countEl = document.getElementById('itemCountText');
+        if (countEl) countEl.innerText = document.querySelectorAll('.dapp-item').length + ' Layanan Terintegrasi';
+    })();
+    </script>
+
+    <script>
+    /* ============================================================
+       FITUR DARI FOLDER assets/features/  (daftar dibuat otomatis oleh aplikasi)
+       ============================================================ */
+    function currentThemeName() {
+        return (typeof isDarkMode !== 'undefined' && isDarkMode) ? 'dark' : 'light';
+    }
+
+    // Samakan tema & bahasa halaman di dalam iframe dengan pengaturan aplikasi
+    function syncFrame(iframe) {
+        try {
+            const w = iframe.contentWindow;
+            if (!w || !w.document || !w.document.documentElement) return;
+            if (typeof w.applyTheme === 'function') w.applyTheme(currentThemeName());
+            else w.document.documentElement.setAttribute('data-theme', currentThemeName());
+            if (typeof w.applyLang === 'function') w.applyLang(currentLang);
+        } catch (e) { /* halaman lintas-origin: abaikan */ }
+    }
+    function syncAllFrames() {
+        ['iframe-shop', 'featureIframe'].forEach(id => {
+            const f = document.getElementById(id);
+            if (f) syncFrame(f);
+        });
+    }
+    (function () {
+        const t = window.toggleTheme, l = window.setLanguage;
+        if (typeof t === 'function') window.toggleTheme = function () { t.apply(this, arguments); syncAllFrames(); };
+        if (typeof l === 'function') window.setLanguage = function () { l.apply(this, arguments); syncAllFrames(); };
+    })();
+
+    // Tab Toko: tombol "Kembali ke Toko" saat berada di login.html
+    function backToShop() {
+        document.getElementById('iframe-shop').src = 'features/shop.html';
+    }
+    document.getElementById('iframe-shop').addEventListener('load', function (e) {
+        syncFrame(e.target);
+        let path = '';
+        try { path = e.target.contentWindow.location.pathname; } catch (err) {}
+        document.getElementById('shopBackBtn').classList.toggle('hidden', !/login\.html$/i.test(path));
+    });
+
+    // Kartu "Fitur Aplikasi"
+    let featureList = [];
+    function renderFeatures() {
+        const grid = document.getElementById('featuresGrid');
+        const box = document.getElementById('featuresSection');
+        if (!grid || !box) return;
+        grid.innerHTML = '';
+        const en = currentLang === 'en';
+        featureList.forEach(f => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'text-left dark:bg-gray-900/60 bg-white border dark:border-gray-800 border-gray-200 rounded-3xl p-4 shadow-sm active:scale-95 transition';
+            const iconWrap = document.createElement('div');
+            iconWrap.className = 'w-10 h-10 rounded-2xl dark:bg-emerald-500/20 bg-emerald-100 flex items-center justify-center mb-2.5';
+            const icon = document.createElement('i');
+            icon.className = (f.icon || 'fa-solid fa-puzzle-piece') + ' text-emerald-500';
+            iconWrap.appendChild(icon);
+            const title = document.createElement('p');
+            title.className = 'text-sm font-bold dark:text-white text-gray-900 mb-0.5';
+            title.textContent = en ? f.titleEn : f.title;
+            const desc = document.createElement('p');
+            desc.className = 'text-[11px] leading-snug dark:text-gray-400 text-gray-500';
+            desc.textContent = en ? f.descEn : f.desc;
+            btn.appendChild(iconWrap); btn.appendChild(title);
+            if (desc.textContent) btn.appendChild(desc);
+            btn.addEventListener('click', () => openFeature(f));
+            grid.appendChild(btn);
+        });
+        box.classList.toggle('hidden', featureList.length === 0);
+    }
+    async function loadFeatures() {
+        try {
+            const r = await fetch('features-index.json', { cache: 'no-store' });
+            if (!r.ok) throw new Error(r.status);
+            featureList = await r.json();
+        } catch (e) { featureList = []; }   // di browser biasa / tanpa daftar: bagian disembunyikan
+        renderFeatures();
+    }
+    (function () {
+        const l = window.setLanguage;
+        window.setLanguage = function () { l.apply(this, arguments); renderFeatures(); };
+    })();
+
+    // Modal fitur layar penuh (tombol Back Android menutupnya)
+    function openFeature(f) {
+        const en = currentLang === 'en';
+        document.getElementById('featureModalTitle').textContent = en ? f.titleEn : f.title;
+        document.getElementById('featureModalIcon').className = (f.icon || 'fa-solid fa-puzzle-piece') + ' text-amber-400';
+        const frame = document.getElementById('featureIframe');
+        frame.src = 'features/' + encodeURIComponent(f.file);
+        document.getElementById('featureModal').classList.remove('hidden');
+        history.pushState({ nusaFeature: 1 }, '');
+    }
+    function hideFeature() {
+        const m = document.getElementById('featureModal');
+        if (m.classList.contains('hidden')) return;
+        m.classList.add('hidden');
+        document.getElementById('featureIframe').src = 'about:blank';
+    }
+    function closeFeature() {
+        if (history.state && history.state.nusaFeature) history.back();
+        else hideFeature();
+    }
+    window.addEventListener('popstate', hideFeature);
+    document.getElementById('featureIframe').addEventListener('load', function (e) {
+        if (e.target.src && e.target.src !== 'about:blank') syncFrame(e.target);
+    });
+
+    loadFeatures();
+    </script>
+    <script>
+    /* ============================================================
+       PWA: tinggi tab, kotak versi, pasang aplikasi, pembaruan
+       ============================================================ */
+    const PWA_VERSION = '1.0.0-pwa';
+    const PWA_DATE = '2026-11-29';
+
+    // Pas-kan tinggi tab iframe (Dompet/Toko) di antara header dan menu bawah
+    (function () {
+        var NAV = '.fixed.bottom-0.left-0.right-0';
+        function fit() {
+            var header = document.getElementById('appHeader');
+            var nav = document.querySelector(NAV);
+            var top = header ? header.offsetHeight : 0;
+            var bottom = nav ? nav.offsetHeight : 0;
+            var avail = Math.max(200, window.innerHeight - top - bottom);
+            document.querySelectorAll('#tab-wallet,#tab-shop,#tab-swap').forEach(function (t) { t.style.height = avail + 'px'; });
+            document.body.style.paddingBottom = bottom + 'px';
+        }
+        window.addEventListener('resize', fit);
+        window.addEventListener('orientationchange', fit);
+        if (window.ResizeObserver) {
+            var ro = new ResizeObserver(fit);
+            var h = document.getElementById('appHeader'); if (h) ro.observe(h);
+            var n = document.querySelector(NAV); if (n) ro.observe(n);
+        }
+        fit(); setTimeout(fit, 400); setTimeout(fit, 1500);
+    })();
+
+
+    // Warna bilah status mengikuti tema terang/gelap aplikasi
+    (function () {
+        var orig = window.toggleTheme;
+        if (typeof orig !== 'function') return;
+        window.toggleTheme = function () {
+            orig.apply(this, arguments);
+            var m = document.querySelector('meta[name="theme-color"]');
+            if (m) m.setAttribute('content', (typeof isDarkMode !== 'undefined' && isDarkMode) ? '#0B0F19' : '#F4F9FF');
+        };
+    })();
+
+    // Informasi rilis di Pengaturan
+    if (typeof setAppReleaseInfo === 'function') setAppReleaseInfo(PWA_VERSION, PWA_DATE);
+
+    // Kartu DApp "Nusa Card Tool": tetap dibuka di modal layar penuh (halaman features/Nusa-Card.html)
+    function openNusaCard() {
+        document.getElementById('featureModalTitle').textContent = 'Nusa Card';
+        document.getElementById('featureModalIcon').className = 'fa-solid fa-id-card text-amber-400';
+        document.getElementById('featureIframe').src = 'features/Nusa-Card.html';
+        document.getElementById('featureModal').classList.remove('hidden');
+        history.pushState({ nusaFeature: 1 }, '');
+    }
+
+    // ---------- Pasang aplikasi ----------
+    var deferredInstall = null;
+    var isStandalone = function () { return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; };
+    var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    function t(id, en) { return (typeof currentLang !== 'undefined' && currentLang === 'en') ? en : id; }
+
+    function showInstallUI() {
+        if (isStandalone()) return;
+        var box = document.getElementById('installBox');
+        if (box) { box.classList.remove('hidden'); box.classList.add('flex'); }
+        var dismissed = false; try { dismissed = localStorage.getItem('nusa:installDismissed') === '1'; } catch (e) {}
+        if (!dismissed) showInstallBanner();
+    }
+    function hideInstallUI() {
+        var box = document.getElementById('installBox');
+        if (box) { box.classList.add('hidden'); box.classList.remove('flex'); }
+        var b = document.getElementById('installBanner'); if (b) b.remove();
+    }
+    function showInstallBanner() {
+        if (document.getElementById('installBanner')) return;
+        var nav = document.querySelector('.fixed.bottom-0.left-0.right-0');
+        var b = document.createElement('div');
+        b.id = 'installBanner';
+        b.className = 'fixed left-3 right-3 z-40 max-w-md mx-auto flex items-center gap-3 p-3 rounded-2xl shadow-xl bg-emerald-600 text-white';
+        b.style.bottom = ((nav ? nav.offsetHeight : 64) + 10) + 'px';
+        b.innerHTML = '<i class="fa-solid fa-download"></i><span class="flex-1 text-xs font-semibold"></span>' +
+            '<button type="button" class="text-xs font-bold bg-white text-emerald-700 px-3 py-1.5 rounded-lg" data-act="go"></button>' +
+            '<button type="button" class="text-white/80 px-1" data-act="x" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button>';
+        b.querySelector('span').textContent = t('Pasang Nusa Wallet di layar utama', 'Add Nusa Wallet to your home screen');
+        b.querySelector('[data-act=go]').textContent = t('Pasang', 'Install');
+        b.querySelector('[data-act=go]').onclick = installPWA;
+        b.querySelector('[data-act=x]').onclick = function () { try { localStorage.setItem('nusa:installDismissed', '1'); } catch (e) {} b.remove(); };
+        document.body.appendChild(b);
+    }
+    async function installPWA() {
+        if (deferredInstall) {
+            deferredInstall.prompt();
+            try { await deferredInstall.userChoice; } catch (e) {}
+            deferredInstall = null; hideInstallUI();
+        } else if (isIOS) {
+            alert(t('Di Safari: ketuk tombol Bagikan, lalu pilih "Tambah ke Layar Utama".',
+                    'In Safari: tap the Share button, then choose "Add to Home Screen".'));
+        } else {
+            alert(t('Buka menu browser lalu pilih "Instal aplikasi" / "Tambahkan ke layar utama".',
+                    'Open the browser menu and choose "Install app" / "Add to Home screen".'));
+        }
+    }
+    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferredInstall = e; showInstallUI(); });
+    window.addEventListener('appinstalled', function () { deferredInstall = null; hideInstallUI(); });
+    if (isIOS && !isStandalone()) showInstallUI();
+
+    // ---------- Service worker + pembaruan ----------
+    if ('serviceWorker' in navigator) {
+        var reloadOnChange = false;
+        window.addEventListener('load', function () {
+            navigator.serviceWorker.register('sw.js').then(function (reg) {
+                function offer(worker) {
+                    if (document.getElementById('updateToast')) return;
+                    var d = document.createElement('div');
+                    d.id = 'updateToast';
+                    d.className = 'fixed left-3 right-3 top-3 z-[60] max-w-md mx-auto flex items-center gap-3 p-3 rounded-2xl shadow-xl bg-gray-900 text-white';
+                    d.style.top = 'calc(env(safe-area-inset-top, 0px) + 12px)';
+                    d.innerHTML = '<i class="fa-solid fa-rotate text-emerald-400"></i><span class="flex-1 text-xs font-semibold"></span>' +
+                        '<button type="button" class="text-xs font-bold bg-emerald-500 px-3 py-1.5 rounded-lg"></button>';
+                    d.querySelector('span').textContent = t('Versi baru tersedia', 'A new version is available');
+                    var btn = d.querySelector('button'); btn.textContent = t('Muat ulang', 'Reload');
+                    btn.onclick = function () { reloadOnChange = true; worker.postMessage('SKIP_WAITING'); };
+                    document.body.appendChild(d);
+                }
+                if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
+                reg.addEventListener('updatefound', function () {
+                    var nw = reg.installing; if (!nw) return;
+                    nw.addEventListener('statechange', function () {
+                        if (nw.state === 'installed' && navigator.serviceWorker.controller) offer(nw);
+                    });
+                });
+                // cek pembaruan tiap kali aplikasi dibuka kembali
+                document.addEventListener('visibilitychange', function () { if (!document.hidden) reg.update().catch(function () {}); });
+            }).catch(function () {});
+            navigator.serviceWorker.addEventListener('controllerchange', function () { if (reloadOnChange) location.reload(); });
+        });
+    }
+    </script>
+
+</body>
+</html>

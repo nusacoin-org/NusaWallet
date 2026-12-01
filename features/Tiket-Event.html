@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta name="nusa:title" content="Tiket Event">
+<meta name="nusa:title-en" content="Event Tickets">
+<meta name="nusa:desc" content="Tiket event berbasis UTXO dengan QR">
+<meta name="nusa:desc-en" content="UTXO-based event tickets with QR">
+<meta name="nusa:icon" content="fa-solid fa-ticket">
+<meta name="nusa:order" content="170">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tiket Event Nusachain</title>
+<script src="https://www.nusachain.org/Dompet/nux-bridge.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/elliptic/6.5.4/elliptic.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#F4F9FF;--card:#fff;--tx:#12263f;--mut:#5b6b80;--pri:#007BFF;--pri2:#0056B3;--bd:#d5e3f3;--ok:#0a7d3b;--bad:#c62828;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1621;--card:#16212f;--tx:#e6eef8;--mut:#9fb0c4;--bd:#2a3a4f;--ok:#4cd387;--bad:#ff7b7b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1621;--card:#16212f;--tx:#e6eef8;--mut:#9fb0c4;--bd:#2a3a4f;--ok:#4cd387;--bad:#ff7b7b;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:16px}
+h1{font-size:1.4rem;margin:8px 0 2px;color:var(--pri2)}
+@media (prefers-color-scheme:dark){h1{color:var(--pri)}}
+.sub{color:var(--mut);margin:0 0 14px}
+.tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button{flex:1;margin:0}
+button{background:var(--pri);color:#fff;border:0;border-radius:8px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer;margin:6px 6px 0 0}
+button.alt{background:transparent;color:var(--pri);border:1px solid var(--pri)}
+button:disabled{opacity:.6}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:12px}
+label{display:block;font-size:.85rem;color:var(--mut);margin:10px 0 4px}
+input,select{width:100%;padding:9px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+input[type=checkbox]{width:auto;margin-right:6px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:520px){.row{grid-template-columns:1fr}}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem;word-break:break-all}
+.msg{padding:10px 12px;border-radius:8px;margin-top:10px;border:1px solid var(--bd);white-space:pre-wrap;word-break:break-word}
+.ok{color:var(--ok);border-color:var(--ok)}.bad{color:var(--bad);border-color:var(--bad)}
+.hide{display:none}
+.ulist{max-height:260px;overflow:auto;border:1px solid var(--bd);border-radius:8px;margin-top:8px}
+.urow{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--bd);cursor:pointer;margin:0;color:var(--tx);font-size:.85rem}
+.urow:last-child{border-bottom:0}.urow input{margin:0;flex:none}.urow b{flex:none;min-width:110px}.urow span{min-width:0}
+.usum{margin-top:8px;font-size:.9rem}
+#gRes{text-align:center;font-size:1.1rem}#gRes b{display:block;font-size:1.6rem}
+#sheet{display:grid;grid-template-columns:1fr;gap:14px;margin-top:10px}
+.tk{--stub:68px;--acc:#0056B3;position:relative;display:flex;color:#12263f;border:2px solid var(--acc);border-radius:12px;break-inside:avoid;
+  background:linear-gradient(180deg,#fffef9,#f6f1e2);
+  -webkit-mask:radial-gradient(circle 10px at calc(100% - var(--stub)) 0,#0000 97%,#000) top/100% 51% no-repeat,radial-gradient(circle 10px at calc(100% - var(--stub)) 100%,#0000 97%,#000) bottom/100% 51% no-repeat;
+  mask:radial-gradient(circle 10px at calc(100% - var(--stub)) 0,#0000 97%,#000) top/100% 51% no-repeat,radial-gradient(circle 10px at calc(100% - var(--stub)) 100%,#0000 97%,#000) bottom/100% 51% no-repeat;
+  filter:drop-shadow(0 2px 3px rgba(0,0,0,.18))}
+.tk-main{flex:1;min-width:0;padding:0 12px 12px}
+.tk-top{display:flex;justify-content:space-between;margin:0 -12px;padding:5px 12px;background:var(--acc);color:#fff;font-size:.65rem;font-weight:700;letter-spacing:.18em}
+.tk-ev{font-size:1.05rem;font-weight:800;line-height:1.2;margin:9px 0 8px;overflow-wrap:anywhere}
+.tk-body{display:flex;gap:12px;align-items:center}
+.qrb{flex:none;width:150px;padding:6px;background:#fff;border:1px solid #cfd9e6;border-radius:6px}
+.qrb img,.qrb canvas{display:block;width:100%!important;height:auto!important}
+.tk-info{min-width:0}
+.tk-lbl{font-size:.6rem;text-transform:uppercase;letter-spacing:.12em;color:#5b6b80;margin-top:6px}
+.tk-lbl:first-child{margin-top:0}
+.tk .no{font:700 1.15rem ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.tk-val{font-size:.85rem;font-weight:600;overflow-wrap:anywhere}
+.tk small{display:block;margin-top:8px;font-size:.62rem;line-height:1.3;color:#5b6b80}
+.tk-stub{flex:none;width:var(--stub);display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:6px;padding:10px 4px;border-left:2px dashed #8fa9c8;background:rgba(0,86,179,.07)}
+.tk-v{writing-mode:vertical-rl;transform:rotate(180deg);font:700 .85rem ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;white-space:nowrap}
+.tk-bars{width:34px;height:46px;background:repeating-linear-gradient(90deg,#12263f 0 2px,transparent 2px 4px,#12263f 4px 5px,transparent 5px 8px,#12263f 8px 11px,transparent 11px 12px)}
+@media (max-width:520px){.tk{--stub:54px}.qrb{width:118px}.tk-body{gap:8px}.tk .no{font-size:.95rem}.tk-ev{font-size:.95rem}.tk-bars{width:28px}}
+@page{margin:10mm}
+@media print{body *{visibility:hidden}#sheet,#sheet *{visibility:visible}#sheet{position:absolute;left:0;top:0;width:100%;margin:0;gap:8mm}.tk{filter:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Tiket Event Nusachain</h1>
+<p class="sub">Tiap tiket adalah satu UTXO kecil di alamat uniknya. QR tiket dipindai di pintu masuk, dan UTXO-nya ditarik ke alamat panitia. Setelah ditarik, tiket yang sama tidak bisa dipakai lagi karena sudah tercatat di blockchain.</p>
+<div class="tabs"><button id="tabA" onclick="show('A')">Terbitkan</button><button id="tabB" class="alt" onclick="show('B')">Tiket</button><button id="tabC" class="alt" onclick="show('C')">Gerbang</button></div>
+
+<section id="A">
+<div class="card" id="walletLogin">
+<b>Login Wallet Panitia</b>
+<div><button id="btnExt" type="button" onclick="walletConnectExt()">Hubungkan Nusa Wallet / Nux Connect</button></div>
+<div id="msgExt"></div>
+<p style="margin:10px 0 0;font-size:.85em;opacity:.75">atau login manual dengan kunci:</p>
+<label>Private Key WIF / teks ENC</label><input id="wKey" type="password" autocomplete="off">
+<div class="row"><div><label>PIN (jika terenkripsi)</label><input id="wPin" type="password" autocomplete="off"></div>
+<div><label>Tipe alamat</label><select id="wType"><option value="bech32">Bech32 (nu1q...)</option><option value="p2pkh">P2PKH (N...)</option></select></div></div>
+<div><button onclick="walletLogin()">Login Wallet</button></div>
+</div>
+<div class="card hide" id="walletActive">
+<b>Wallet aktif</b><div id="wAddr" class="mono"></div><div>Saldo: <span id="wBal">...</span></div>
+<div><button class="alt" onclick="refreshBalance()">Refresh saldo</button><button class="alt" onclick="walletLogout()">Keluar</button></div>
+</div>
+<div class="card hide" id="utxoCard">
+<b>Pilih UTXO untuk pendanaan</b>
+<p class="sub" style="margin:4px 0 0;font-size:.85rem">Hanya UTXO yang sudah terkonfirmasi dan tidak sedang dipakai transaksi di mempool yang ditampilkan. Langkah 2 hanya memakai UTXO yang dicentang.</p>
+<div><button class="alt" type="button" onclick="muatUtxo()">Muat ulang UTXO</button><button class="alt" type="button" onclick="pilihSemuaUtxo(true)">Pilih semua</button><button class="alt" type="button" onclick="pilihSemuaUtxo(false)">Kosongkan</button></div>
+<div id="msgU"></div>
+<div id="utxoList" class="ulist hide"></div>
+<div id="utxoSum" class="usum"></div>
+</div>
+<div class="card">
+<b>Data event</b>
+<div class="row"><div><label>Nama event</label><input id="evNama" placeholder="mis. Konser Amal Nusa"></div>
+<div><label>Kode tiket (singkat)</label><input id="kode" value="NUSA26"></div></div>
+<div class="row"><div><label>Tanggal event</label><input id="evTgl" type="date"></div>
+<div><label>Tempat event</label><input id="evTempat" placeholder="mis. Gedung Serbaguna Nusa, Semarang" maxlength="80"></div></div>
+<div class="row"><div><label>Jumlah tiket (maks 300)</label><input id="nTix" type="number" min="1" max="300" value="50"></div>
+<div><label>Nilai UTXO per tiket (NUX, min 0.00015)</label><input id="nilai" type="number" step="0.00000001" value="0.0003"></div></div>
+<label>Fee per kB (NUX)</label><input id="feeRate" type="number" step="0.00000001" value="0.001">
+<div><button class="alt" onclick="buatTiket()">1. Buat tiket &amp; unduh cadangan</button><button id="btnKirim" onclick="kirimTiket()">2. Danai tiket ke blockchain</button></div>
+<div id="msgA"></div>
+</div>
+<p class="sub">Langkah 1 membuat kunci tiket di browser dan mengunduh berkas cadangan. Simpan berkas itu baik-baik, karena berisi kunci semua tiket. Saat redeem, nilai UTXO dikurangi fee penarikan lalu kembali ke alamat panitia. Pendanaan hanya memakai UTXO wallet yang sudah terkonfirmasi dan tidak sedang dipakai transaksi di mempool.</p>
+</section>
+
+<section id="B" class="hide">
+<div class="card">
+<b>Daftar tiket</b>
+<label>Muat dari berkas cadangan (.csv)</label><input id="csv" type="file" accept=".csv,.txt" onchange="impor()">
+<div><button class="alt" onclick="cekStatus()">Cek status</button><button class="alt" onclick="unduhCsv()">Unduh CSV</button><button onclick="window.print()">Cetak tiket</button></div>
+<div id="msgB"></div>
+<div id="sheet"></div>
+</div>
+<p class="sub">Jangan fotokan atau bagikan QR tiket ke sembarang orang: siapa pun yang memindainya lebih dulu akan masuk. Tunggu transaksi pendanaan terkonfirmasi sebelum tiket dibagikan.</p>
+</section>
+
+<section id="C" class="hide">
+<div class="card">
+<b>Gerbang masuk</b>
+<label>Alamat panitia (tujuan penarikan UTXO tiket)</label><input id="gDest" placeholder="nu1q... atau N...">
+<label><input type="checkbox" id="gCek">Hanya cek tiket, jangan tandai terpakai</label>
+<div><button class="alt" onclick="mulaiCam()">Mulai kamera</button><button class="alt" onclick="hentiCam()">Tutup kamera</button></div>
+<div id="camBox" class="hide"><video id="cam" muted playsinline style="width:100%;max-width:360px;border-radius:8px;margin-top:8px"></video><div id="camStat" class="sub"></div></div>
+<label>Atau tempel kode tiket (NUXTIX1|...)</label><input id="gKode">
+<div><button onclick="proses($('gKode').value); $('gKode').value=''">Proses</button></div>
+<div id="gRes"></div>
+<label>Riwayat masuk (perangkat ini)</label><div id="gLog" class="mono"></div>
+</div>
+<p class="sub">Perangkat gerbang hanya butuh alamat panitia, bukan private key panitia. Kunci yang dipakai untuk menarik dana adalah kunci tiket di dalam QR.</p>
+</section>
+</div>
+
+<script>
+const API_BASE = 'https://explorer.nusacoin.org', NODE_API = 'https://api.nusacoin.org';
+const DUST_SATS = 546, MIN_FEE = 10000, PER_TX = 100, TAG = 'NUXTIX1|';
+const $ = id => document.getElementById(id);
+const NUSACOIN_PARAMS = { bech32: 'nu', pubKeyHash: 0x35, scriptHash: 0x4b, wif: 0x57 };
+const BECH32_CHARSET = 'qpzry9x8gf2tvdw0s3jn54khce6mua7l';
+const ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+const ec = new elliptic.ec('secp256k1');
+let liveWalletData = { pkey: null, address: null, balance: 0 };
+let tix = [], terpakai = new Set(), logMasuk = [];
+
+function polymod(values) {
+  let chk = 1;
+  for (let p = 0; p < values.length; ++p) {
+    let top = chk >> 25;
+    chk = ((chk & 0x1ffffff) << 5) ^ values[p];
+    if ((top >> 0) & 1) chk ^= 0x3b6a57b2;
+    if ((top >> 1) & 1) chk ^= 0x26508e6d;
+    if ((top >> 2) & 1) chk ^= 0x1ea119fa;
+    if ((top >> 3) & 1) chk ^= 0x3d4233dd;
+    if ((top >> 4) & 1) chk ^= 0x2a1462b3;
+  }
+  return chk;
+}
+function hrpExpand(hrp) {
+  let ret = [];
+  for (let i = 0; i < hrp.length; ++i) ret.push(hrp.charCodeAt(i) >> 5);
+  ret.push(0);
+  for (let i = 0; i < hrp.length; ++i) ret.push(hrp.charCodeAt(i) & 31);
+  return ret;
+}
+function convertBits(data, frombits, tobits, pad = true) {
+  let acc = 0, bits = 0, ret = [], maxv = (1 << tobits) - 1;
+  for (let i = 0; i < data.length; ++i) {
+    let value = data[i];
+    if (value < 0 || value >> frombits !== 0) return null;
+    acc = (acc << frombits) | value; bits += frombits;
+    while (bits >= tobits) { bits -= tobits; ret.push((acc >> bits) & maxv); }
+  }
+  if (pad) { if (bits > 0) ret.push((acc << (tobits - bits)) & maxv); }
+  else if (bits >= frombits || ((acc << (tobits - bits)) & maxv)) return null;
+  return ret;
+}
+function toBech32(hrp, version, program) {
+  let data = [version].concat(convertBits(program, 8, 5, true));
+  let mod = polymod(hrpExpand(hrp).concat(data).concat([0, 0, 0, 0, 0, 0])) ^ 1;
+  let ret = hrp + '1';
+  for (let p = 0; p < data.length; ++p) ret += BECH32_CHARSET.charAt(data[p]);
+  for (let p = 0; p < 6; ++p) ret += BECH32_CHARSET.charAt((mod >> (5 * (5 - p))) & 31);
+  return ret;
+}
+function toBase58(buffer) {
+  let digits = [0];
+  for (let i = 0; i < buffer.length; i++) {
+    for (let j = 0; j < digits.length; j++) digits[j] <<= 8;
+    digits[0] += buffer[i];
+    let carry = 0;
+    for (let j = 0; j < digits.length; ++j) { digits[j] += carry; carry = (digits[j] / 58) | 0; digits[j] %= 58; }
+    while (carry) { digits.push(carry % 58); carry = (carry / 58) | 0; }
+  }
+  for (let i = 0; buffer[i] === 0 && i < buffer.length - 1; i++) digits.push(0);
+  return digits.reverse().map(d => ALPHABET[d]).join('');
+}
+function fromBase58(string) {
+  let bytes = [0];
+  for (let i = 0; i < string.length; i++) {
+    let value = ALPHABET.indexOf(string[i]);
+    if (value === -1) throw new Error("Karakter Base58 tidak valid");
+    for (let j = 0; j < bytes.length; j++) bytes[j] *= 58;
+    bytes[0] += value;
+    let carry = 0;
+    for (let j = 0; j < bytes.length; ++j) { bytes[j] += carry; carry = bytes[j] >> 8; bytes[j] &= 0xff; }
+    while (carry) { bytes.push(carry & 0xff); carry >>= 8; }
+  }
+  for (let i = 0; string[i] === '1' && i < string.length - 1; i++) bytes.push(0);
+  return new Uint8Array(bytes.reverse());
+}
+function toBase58Check(payload) {
+  const c = CryptoJS.SHA256(CryptoJS.SHA256(CryptoJS.lib.WordArray.create(payload))).words[0];
+  const full = new Uint8Array(payload.length + 4);
+  full.set(payload);
+  full.set([(c >>> 24) & 0xff, (c >>> 16) & 0xff, (c >>> 8) & 0xff, c & 0xff], payload.length);
+  return toBase58(full);
+}
+const bytesToHex = b => Array.from(b).map(x => x.toString(16).padStart(2, '0')).join('');
+const hexToBytes = h => Uint8Array.from(h.match(/../g) || [], x => parseInt(x, 16));
+const reverseHex = hex => hex.match(/../g).reverse().join('');
+const sha256dHex = hex => CryptoJS.SHA256(CryptoJS.SHA256(CryptoJS.enc.Hex.parse(hex))).toString();
+const hash160Hex = hex => CryptoJS.RIPEMD160(CryptoJS.SHA256(CryptoJS.enc.Hex.parse(hex))).toString();
+function numToLEHex(val, bytes) {
+  let hex = Number(val).toString(16);
+  if (hex.length % 2 !== 0) hex = '0' + hex;
+  while (hex.length < bytes * 2) hex = '0' + hex;
+  return hex.match(/../g).reverse().join('');
+}
+function numTo64BitLEHex(val) {
+  let hex = BigInt(val).toString(16);
+  while (hex.length < 16) hex = '0' + hex;
+  return hex.match(/../g).reverse().join('');
+}
+function varIntHex(n) {
+  if (n < 0xfd) return numToLEHex(n, 1);
+  if (n <= 0xffff) return 'fd' + numToLEHex(n, 2);
+  return 'fe' + numToLEHex(n, 4);
+}
+function addrFromPub(pubHex, type) {
+  const pkh = hexToBytes(hash160Hex(pubHex));
+  if (type === 'p2pkh') { const pl = new Uint8Array(21); pl[0] = NUSACOIN_PARAMS.pubKeyHash; pl.set(pkh, 1); return toBase58Check(pl); }
+  return toBech32(NUSACOIN_PARAMS.bech32, 0, pkh);
+}
+function isValidWif(wif) {
+  try {
+    const d = fromBase58(wif);
+    if (d.length !== 37 && d.length !== 38) return false;
+    if (d[0] !== NUSACOIN_PARAMS.wif) return false;
+    const h = CryptoJS.SHA256(CryptoJS.SHA256(CryptoJS.lib.WordArray.create(d.slice(0, d.length - 4))));
+    for (let i = 0; i < 4; i++) if (((h.words[0] >>> (24 - i * 8)) & 0xff) !== d[d.length - 4 + i]) return false;
+    return true;
+  } catch (e) { return false; }
+}
+const isAddressText = t => t.startsWith("N") || t.startsWith("X") || t.startsWith("nu1");
+const isEncryptedText = t => t.startsWith("ENC:") || t.startsWith("U2FsdGVkX1");
+const keyFromWif = wif => ec.keyFromPrivate(fromBase58(wif).slice(1, 33));
+
+function addressToScriptHex(address) {
+  const addr = (address || '').trim();
+  if (!addr) throw new Error("Alamat kosong.");
+  const lower = addr.toLowerCase();
+  if (lower.startsWith(NUSACOIN_PARAMS.bech32 + '1')) {
+    if (addr !== lower && addr !== addr.toUpperCase()) throw new Error("Alamat bech32 tidak valid (huruf campuran).");
+    const pos = lower.lastIndexOf('1');
+    if (lower.slice(0, pos) !== NUSACOIN_PARAMS.bech32) throw new Error("Prefix alamat bech32 bukan Nusacoin.");
+    const data = [];
+    for (const c of lower.slice(pos + 1)) {
+      const v = BECH32_CHARSET.indexOf(c);
+      if (v < 0) throw new Error("Karakter alamat bech32 tidak valid.");
+      data.push(v);
+    }
+    if (data.length < 7) throw new Error("Alamat bech32 terlalu pendek.");
+    if (polymod(hrpExpand('nu').concat(data)) !== 1) throw new Error("Checksum alamat bech32 salah.");
+    if (data[0] !== 0) throw new Error("Hanya SegWit v0 (nu1q...) yang didukung.");
+    const prog = convertBits(data.slice(1, -6), 5, 8, false);
+    if (!prog) throw new Error("Program alamat bech32 tidak valid.");
+    if (prog.length === 20) return '0014' + bytesToHex(prog);
+    if (prog.length === 32) return '0020' + bytesToHex(prog);
+    throw new Error("Panjang program alamat bech32 tidak valid.");
+  }
+  let raw;
+  try { raw = fromBase58(addr); } catch (e) { throw new Error("Alamat tidak valid (bukan Base58/Bech32)."); }
+  if (raw.length !== 25) throw new Error("Panjang alamat tidak valid.");
+  const payload = raw.slice(0, 21);
+  if (sha256dHex(bytesToHex(payload)).slice(0, 8) !== bytesToHex(raw.slice(21))) throw new Error("Checksum alamat salah.");
+  const h = bytesToHex(raw.slice(1, 21));
+  if (payload[0] === NUSACOIN_PARAMS.pubKeyHash) return '76a914' + h + '88ac';
+  if (payload[0] === NUSACOIN_PARAMS.scriptHash) return 'a914' + h + '87';
+  throw new Error("Prefix alamat bukan alamat Nusacoin.");
+}
+
+function buildSignedTransaction(utxos, outputs, privateKeyWif, ownScript) {
+  const keyPair = keyFromWif(privateKeyWif);
+  const pubHex = keyPair.getPublic(true, 'hex');
+  const pkh = hash160Hex(pubHex);
+  const isSegwit = ownScript === '0014' + pkh;
+  const isLegacy = ownScript === '76a914' + pkh + '88ac';
+  if (!isSegwit && !isLegacy) throw new Error("Private key tidak cocok dengan alamat wallet. Pilih format Bech32 atau P2PKH yang sesuai saat login.");
+  const VERSION = '01000000', LOCKTIME = '00000000', SEQ = 'ffffffff', SIGHASH_ALL = '01000000';
+  const outsHex = outputs.map(o => numTo64BitLEHex(o.value) + varIntHex(o.script.length / 2) + o.script).join('');
+  const outsSer = varIntHex(outputs.length) + outsHex;
+  const ins = utxos.map(u => ({ prev: reverseHex(u.txid) + numToLEHex(u.vout, 4), value: u.value }));
+  const signDigest = d => keyPair.sign(d, { canonical: true }).toDER('hex') + '01';
+  let inputsSer = varIntHex(ins.length), witness = '';
+  if (isLegacy) {
+    ins.forEach((inp, i) => {
+      let pre = VERSION + varIntHex(ins.length);
+      ins.forEach((o, j) => { pre += o.prev + (i === j ? varIntHex(ownScript.length / 2) + ownScript : '00') + SEQ; });
+      pre += outsSer + LOCKTIME + SIGHASH_ALL;
+      const sig = signDigest(sha256dHex(pre));
+      const scriptSig = varIntHex(sig.length / 2) + sig + varIntHex(pubHex.length / 2) + pubHex;
+      inputsSer += inp.prev + varIntHex(scriptSig.length / 2) + scriptSig + SEQ;
+    });
+  } else {
+    const hashPrevouts = sha256dHex(ins.map(x => x.prev).join(''));
+    const hashSequence = sha256dHex(ins.map(() => SEQ).join(''));
+    const hashOutputs = sha256dHex(outsHex);
+    const scriptCode = '1976a914' + pkh + '88ac';
+    ins.forEach(inp => {
+      const pre = VERSION + hashPrevouts + hashSequence + inp.prev + scriptCode + numTo64BitLEHex(inp.value) + SEQ + hashOutputs + LOCKTIME + SIGHASH_ALL;
+      const sig = signDigest(sha256dHex(pre));
+      witness += '02' + varIntHex(sig.length / 2) + sig + varIntHex(pubHex.length / 2) + pubHex;
+      inputsSer += inp.prev + '00' + SEQ;
+    });
+  }
+  const legacySer = VERSION + inputsSer + outsSer + LOCKTIME;
+  const raw = isSegwit ? VERSION + '0001' + inputsSer + outsSer + witness + LOCKTIME : legacySer;
+  return { raw, txid: reverseHex(sha256dHex(legacySer)) };
+}
+
+function normalizeUtxos(data, ownAddr) {
+  let arr = data;
+  if (data && !Array.isArray(data)) {
+    arr = data.result ?? data.utxos ?? data.unspent ?? data.unspents ?? data.data ?? data.unspent_outputs ?? null;
+    if (arr && !Array.isArray(arr)) arr = arr.utxos ?? arr.unspents ?? arr.unspent ?? null;
+  }
+  if (!Array.isArray(arr)) return null;
+  return arr.map(u => {
+    if (ownAddr && typeof u.address === 'string' && u.address !== ownAddr) return { txid: null };
+    const txid = u.txid || u.tx_hash || u.hash || u.txHash;
+    const vout = [u.vout, u.n, u.tx_output_n, u.tx_pos, u.index, u.outputIndex].find(v => v !== undefined);
+    let value;
+    if (u.satoshis !== undefined) value = Number(u.satoshis);
+    else if (u.amount !== undefined) value = Math.round(Number(u.amount) * 1e8);
+    else if (u.value !== undefined) value = Number.isInteger(Number(u.value)) ? Number(u.value) : Math.round(Number(u.value) * 1e8);
+    let confirmed = null;   // null = sumber tidak menyebut status, diperiksa ulang lewat explorer
+    if (u.confirmations !== undefined) confirmed = Number(u.confirmations) > 0;
+    else if (u.confirmed !== undefined) confirmed = !!u.confirmed;
+    else if (u.status && u.status.confirmed !== undefined) confirmed = !!u.status.confirmed;
+    else if (u.height !== undefined && u.height !== null) confirmed = Number(u.height) > 0;
+    return { txid, vout: Number(vout), value, confirmed };
+  }).filter(u => typeof u.txid === 'string' && /^[0-9a-fA-F]{64}$/.test(u.txid) && Number.isInteger(u.vout) && Number.isFinite(u.value) && u.value > 0);
+}
+function utxoMatchesBalance(list, bal) {
+  if (!(bal >= 0)) return true;
+  const total = list.filter(u => u.confirmed !== false).reduce((s, u) => s + u.value, 0) / 1e8;
+  return Math.abs(total - bal) <= Math.max(0.00001, bal * 0.001);
+}
+async function fetchUtxosFromExplorer(addr) {
+  const listRes = await fetch(`${API_BASE}/ext/getaddresstxs/${addr}/0/200`);
+  if (!listRes.ok) throw new Error("explorer: daftar transaksi gagal (HTTP " + listRes.status + ")");
+  const raw = await listRes.json();
+  const arr = Array.isArray(raw) ? raw : (raw.data || raw.records || []);
+  const txids = [...new Set(arr.map(i => i.txid || (typeof i === 'string' ? i : null)).filter(Boolean))];
+  if (!txids.length) return [];
+  const decoded = await Promise.all(txids.map(async txid => {
+    const r = await fetch(`${API_BASE}/api/getrawtransaction?txid=${txid}&decrypt=1`);
+    if (!r.ok) throw new Error("explorer: getrawtransaction gagal (HTTP " + r.status + ")");
+    const j = JSON.parse(await r.text());
+    if (!j || !Array.isArray(j.vout)) throw new Error("explorer: detail transaksi tidak lengkap");
+    return j;
+  }));
+  const spent = new Set();
+  decoded.forEach(t => (t.vin || []).forEach(v => { if (v.txid !== undefined) spent.add(v.txid + ':' + v.vout); }));
+  const out = [];
+  decoded.forEach(t => (t.vout || []).forEach(o => {
+    const spk = o.scriptPubKey || {};
+    const addrs = spk.addresses || (spk.address ? [spk.address] : []);
+    if (addrs.includes(addr) && !spent.has(t.txid + ':' + o.n)) out.push({ txid: t.txid, vout: o.n, value: Math.round(Number(o.value) * 1e8), confirmed: true });
+  }));
+  return out.filter(u => u.value > 0);
+}
+async function fetchUtxos(address, bal) {
+  const enc = encodeURIComponent(address), notes = [];
+  const sources = ['utxos', 'unspent', 'utxo', 'getutxo'].map(p => [p, async () => {
+    const r = await fetch(`${NODE_API}/${p}/${enc}`); if (!r.ok) throw new Error('HTTP ' + r.status);
+    return normalizeUtxos(await r.json(), address);
+  }]);
+  sources.push(['explorer', () => fetchUtxosFromExplorer(address)]);
+  for (const [name, fn] of sources) {
+    try {
+      const list = await fn();
+      if (!list) { notes.push(name + ': format tidak dikenali'); continue; }
+      if (!utxoMatchesBalance(list, bal)) { notes.push(name + ': total tidak cocok dengan saldo'); continue; }
+      return list;
+    } catch (e) { notes.push(name + ': ' + e.message); }
+  }
+  throw new Error('Tidak ada sumber UTXO yang valid.\n- ' + notes.join('\n- '));
+}
+/* ===== UTXO tersedia: hanya yang sudah terkonfirmasi dan tidak sedang dibelanjakan transaksi di mempool ===== */
+const kunciUtxo = u => u.txid + ':' + u.vout;
+const txCache = new Map();
+async function fetchTx(txid) {
+  if (txCache.has(txid)) return txCache.get(txid);
+  const p = (async () => {
+    const r = await fetch(`${API_BASE}/api/getrawtransaction?txid=${txid}&decrypt=1`);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = JSON.parse(await r.text());
+    if (!j || typeof j !== 'object' || !Array.isArray(j.vout)) throw new Error('detail transaksi tidak lengkap');
+    return j;
+  })();
+  txCache.set(txid, p); p.catch(() => txCache.delete(txid));
+  return p;
+}
+const txTerkonfirmasi = t => Number(t.confirmations) > 0 || !!t.blockhash || Number(t.blocktime) > 0;
+async function mempoolTerpakai() {   // best effort: kumpulkan semua outpoint yang sudah dibelanjakan transaksi di mempool
+  const spent = new Set(), HEX = /^[0-9a-fA-F]{64}$/;
+  for (const url of [`${API_BASE}/api/getrawmempool`, `${NODE_API}/getrawmempool`, `${NODE_API}/mempool`]) {
+    try {
+      const r = await fetch(url); if (!r.ok) continue;
+      let j = JSON.parse(await r.text());
+      if (j && !Array.isArray(j) && typeof j === 'object') {
+        const inner = j.result ?? j.txids ?? j.txs ?? j.data ?? null;
+        j = inner !== null ? inner : Object.keys(j);
+        if (j && !Array.isArray(j) && typeof j === 'object') j = Object.keys(j);
+      }
+      if (!Array.isArray(j)) continue;
+      const ids = j.map(x => typeof x === 'string' ? x : (x && x.txid)).filter(x => typeof x === 'string' && HEX.test(x)).slice(0, 300);
+      await mapPool(ids, async id => {
+        try { const t = await fetchTx(id); (t.vin || []).forEach(v => { if (v.txid !== undefined) spent.add(v.txid + ':' + v.vout); }); } catch (e) {}
+      }, 6);
+      spent.ok = true; return spent;
+    } catch (e) {}
+  }
+  return spent;
+}
+async function fetchUtxosTersedia(address, bal) {
+  const raw = await fetchUtxos(address, bal);
+  const info = { total: raw.length, belum: 0, mempool: 0, gagal: 0 };
+  const mp = await mempoolTerpakai(); info.mpOk = mp.ok === true;
+  let cand = raw.filter(u => {
+    if (mp.has(kunciUtxo(u))) { info.mempool++; return false; }
+    if (u.confirmed === false) { info.belum++; return false; }
+    return true;
+  });
+  const unk = cand.filter(u => u.confirmed !== true).sort((a, b) => b.value - a.value).slice(0, 150), ok = new Set();
+  await mapPool(unk, async u => {
+    try { if (txTerkonfirmasi(await fetchTx(u.txid))) ok.add(kunciUtxo(u)); else info.belum++; }
+    catch (e) { info.gagal++; }
+  }, 6);
+  cand = cand.filter(u => u.confirmed === true || ok.has(kunciUtxo(u))).map(u => ({ ...u, confirmed: true }));
+  return { list: cand, info };
+}
+const ringkasUtxo = i => 'UTXO ditemukan: ' + i.total + ', belum terkonfirmasi: ' + i.belum + ', terpakai di mempool: ' + i.mempool + (i.gagal ? ', gagal diperiksa: ' + i.gagal : '') + '.' + (i.mpOk === false ? '\nPERINGATAN: daftar mempool tidak bisa dibaca dari API, jadi UTXO yang sudah dipakai transaksi tertunda tidak bisa disaring otomatis.' : '');
+const CONFLICT_RE = /conflict|missing-?inputs|missingorspent|already spent|double.?spend|txn-mempool/i;
+async function broadcastRawTx(apiBase, rawHex, expectedTxid) {
+  const url = `${apiBase}/broadcast`, enc = encodeURIComponent(rawHex);
+  const attempts = [
+    ['form', () => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'raw=' + enc })],
+    ['json', () => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ raw: rawHex }) })],
+    ['multipart', () => { const fd = new FormData(); fd.append('raw', rawHex); return fetch(url, { method: 'POST', body: fd }); }],
+    ['query-post', () => fetch(`${url}?raw=${enc}`, { method: 'POST' })],
+    ['query-get', () => fetch(`${url}?raw=${enc}`)]
+  ];
+  const formatErr = /expected type|got null|got undefined|param|argument|no raw/i;
+  const notes = [];
+  for (const [name, attempt] of attempts) {
+    let res;
+    try { res = await attempt(); } catch (e) { notes.push(name + ': ' + e.message); continue; }
+    const text = await res.text();
+    let json = null;
+    try { json = JSON.parse(text); } catch (e) {}
+    if (json && typeof json === 'object' && ('result' in json || 'error' in json)) {
+      if (json.error) {
+        const msg = typeof json.error === 'object' ? (json.error.message || JSON.stringify(json.error)) : String(json.error);
+        if (formatErr.test(msg)) { notes.push(name + ': ' + msg); continue; }
+        if (expectedTxid && !CONFLICT_RE.test(msg) && /already|known|duplicate/i.test(msg)) return expectedTxid;
+        throw new Error(msg);
+      }
+      if (json.result) return String(json.result);
+    }
+    notes.push(`${name}: HTTP ${res.status} ${text.slice(0, 100)}`);
+  }
+  throw new Error("Broadcast gagal.\n- " + notes.join("\n- "));
+}
+async function mapPool(items, fn, n = 5) {
+  let i = 0;
+  await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) await fn(items[i++]); }));
+}
+
+function show(w) {
+  ['A', 'B', 'C'].forEach(k => { $(k).classList.toggle('hide', k !== w); $('tab' + k).classList.toggle('alt', k !== w); });
+  if (w !== 'C') hentiCam();
+}
+function note(el, cls, t) { const d = document.createElement("div"); d.className = "msg " + cls; d.textContent = t; $(el).innerHTML = ""; $(el).appendChild(d); }
+const fmtNux = s => (s / 1e8).toFixed(8).replace(/0+$/, "").replace(/\.$/, "");
+const bersih = s => String(s).replace(/[|,\r\n]+/g, " ").trim();
+
+/* ===== Nusa Wallet + Nux Connect extension (login via extension) ===== */
+var NX = {};
+NX.st = function(){ return liveWalletData; };
+NX.en = function(){ return false; };
+NX.T = { wait:['Menunggu persetujuan di ekstensi wallet...','Waiting for approval in the wallet extension...'],
+  nop:['Ekstensi Nusa Wallet / Nux Connect tidak terdeteksi. Pasang/aktifkan ekstensi lalu muat ulang halaman ini. Halaman harus dibuka lewat http(s) atau localhost, bukan file://.','Nusa Wallet / Nux Connect extension not detected. Install/enable it, then reload this page. The page must be opened via http(s) or localhost, not file://.'],
+  noaddr:['Ekstensi tidak mengembalikan alamat.','The extension did not return an address.'],
+  rej:['Koneksi ditolak di ekstensi.','Connection rejected in the extension.'],
+  login:['Hubungkan Nusa Wallet / Nux Connect atau login dengan Private Key WIF dulu.','Connect Nusa Wallet / Nux Connect or log in with a WIF private key first.'],
+  badsign:['Ekstensi tidak mengembalikan transaksi bertanda tangan.','The extension did not return a signed transaction.'],
+  net:['Nux Connect sedang memakai jaringan Testnet. Buka ekstensi, pindah ke Mainnet, lalu coba lagi.','Nux Connect is on Testnet. Open the extension, switch to Mainnet, then try again.'],
+  seg:['Alamat wallet bukan SegWit (nu1q...). Nux Connect hanya menandatangani input SegWit.','The wallet address is not SegWit (nu1q...). Nux Connect only signs SegWit inputs.'],
+  chg:['Akun atau jaringan di ekstensi berubah, sesi wallet diputus. Hubungkan ulang.','The account or network changed in the extension; the wallet session was closed. Please reconnect.'] };
+NX.t = function(k){ return NX.T[k][NX.en() ? 1 : 0]; };
+// Nux Connect: window.nux dengan request({method}) dan isNuxConnect. Nusa Wallet lama: window.nusa / window.nux dengan connect().
+NX.isConnect = function(p){ return !!p && typeof p.request === 'function' && (p.isNuxConnect === true || typeof p.connect !== 'function'); };
+NX.p = function(){ var n = window.nux; if(NX.isConnect(n)) return n; return window.nusa || n || null; };
+NX.label = function(p){ return NX.isConnect(p) ? 'Nux Connect' : 'Nusa Wallet'; };
+NX.wait = function(ms){ return new Promise(function(res){
+  var p = NX.p(); if(p) return res(p);
+  var done = function(){ clearTimeout(t); window.removeEventListener('nux#initialized', done); window.removeEventListener('nusa#initialized', done); res(NX.p()); };
+  var t = setTimeout(done, ms || 1500);
+  window.addEventListener('nux#initialized', done); window.addEventListener('nusa#initialized', done); }); };
+NX.msg = function(t, bad){ var e = document.getElementById('msgExt'); if(!e) return; e.textContent = t || '';
+  e.style.cssText = t ? ('margin-top:8px;padding:8px 10px;border:1px solid ' + (bad ? '#c62828' : 'currentColor') + ';border-radius:8px;white-space:pre-wrap;word-break:break-word;font-size:.9em;' + (bad ? 'color:#c62828;' : '')) : ''; };
+NX.needMainnet = async function(p){
+  var net = await p.request({ method:'nux_getNetwork' });
+  if(net !== 'mainnet') throw new Error(NX.t('net'));
+};
+NX.listen = function(p){
+  if(NX.bound || !p || typeof p.on !== 'function') return; NX.bound = true;
+  var drop = function(){ var s = NX.st(); if(!s.ext) return; try{ walletLogout(); }catch(e){} NX.msg(NX.t('chg'), true); };
+  p.on('accountsChanged', function(a){ var s = NX.st(); if(!s.ext) return; if(!Array.isArray(a) || !a[0] || a[0] !== s.address) drop(); });
+  p.on('networkChanged', function(n){ if(n !== 'mainnet') drop(); });
+};
+async function walletConnectExt(){
+  var b = document.getElementById('btnExt'); if(b) b.disabled = true; NX.msg(NX.t('wait'));
+  try{
+    var p = await NX.wait(); if(!p) throw new Error(NX.t('nop'));
+    var addr;
+    if(NX.isConnect(p)){
+      await NX.needMainnet(p);
+      var acc = await p.request({ method:'nux_requestAccounts' });   // Nux Connect -> [address]
+      addr = Array.isArray(acc) ? acc[0] : null;
+    } else {
+      var r = await p.connect();                                      // Nusa Wallet lama -> { address, publicKey }
+      addr = r && r.address;
+    }
+    if(!addr) throw new Error(NX.t('noaddr'));
+    var s = NX.st(); s.pkey = null; s.address = addr; s.ext = true;
+    document.getElementById('walletLogin').classList.add('hide'); document.getElementById('walletActive').classList.remove('hide');
+    document.getElementById('wAddr').textContent = addr + '  (' + NX.label(p) + ')';
+    NX.msg(''); NX.listen(p);
+    if(typeof muatUtxo === 'function') muatUtxo();
+    if(NX.after) NX.after();
+  }catch(e){ NX.msg(e && e.code === 4001 ? NX.t('rej') : ((e && e.message) || String(e)), true); }
+  finally{ if(b) b.disabled = false; }
+}
+// PSBT v0 minimal (BIP174): tx belum bertanda tangan + witnessUtxo tiap input. Dipakai Nux Connect.
+NX.psbt = function(utxos, outputs, ownScript){
+  if(String(ownScript).indexOf('0014') !== 0) throw new Error(NX.t('seg'));
+  var ins = utxos.map(function(u){ return reverseHex(u.txid) + numToLEHex(u.vout, 4) + '00' + 'ffffffff'; }).join('');
+  var outs = outputs.map(function(o){ return numTo64BitLEHex(o.value) + varIntHex(o.script.length / 2) + o.script; }).join('');
+  var tx = '01000000' + varIntHex(utxos.length) + ins + varIntHex(outputs.length) + outs + '00000000';
+  var hex = '70736274ff' + '0100' + varIntHex(tx.length / 2) + tx + '00';
+  utxos.forEach(function(u){
+    var wu = numTo64BitLEHex(u.value) + varIntHex(ownScript.length / 2) + ownScript;
+    hex += '0101' + varIntHex(wu.length / 2) + wu + '00';
+  });
+  outputs.forEach(function(){ hex += '00'; });
+  var bin = ''; for(var i = 0; i < hex.length; i += 2) bin += String.fromCharCode(parseInt(hex.substr(i, 2), 16));
+  return btoa(bin);
+};
+// Tanda tangani transaksi lewat ekstensi (kunci privat tidak pernah keluar dari ekstensi).
+// Nux Connect: PSBT dikirim via nux_sendPsbt, ekstensi menandatangani dan menyiarkan sendiri (hasil: sent:true, raw:null).
+// Nusa Wallet lama: signTransaction mengembalikan raw untuk disiarkan halaman. Mode kunci WIF tetap lokal.
+async function NXsign(utxos, outputs, pkey, ownScript){
+  if(pkey) return buildSignedTransaction(utxos, outputs, pkey, ownScript);
+  if(!NX.st().ext) throw new Error(NX.t('login'));
+  var p = NX.p(); if(!p) throw new Error(NX.t('nop'));
+  if(NX.isConnect(p)){
+    await NX.needMainnet(p);
+    var txid = await p.request({ method:'nux_sendPsbt', params:{ psbt: NX.psbt(utxos, outputs, ownScript) } });
+    if(typeof txid !== 'string' || !/^[0-9a-fA-F]{64}$/.test(txid)) throw new Error(NX.t('badsign'));
+    return { raw:null, txid:txid.toLowerCase(), sent:true };
+  }
+  var r = await p.signTransaction({
+    inputs: utxos.map(function(u){ return { txid:u.txid, vout:u.vout }; }),
+    outputs: outputs.map(function(o){ return { script:o.script, value:Number(o.value) }; }) });
+  if(!r || !r.raw || !r.txid) throw new Error(NX.t('badsign'));
+  return { raw:r.raw, txid:r.txid };
+}
+(function(){ var lo = walletLogout; walletLogout = function(){
+  try{ var p = NX.p(); if(p && NX.st().ext && !NX.isConnect(p) && p.disconnect) p.disconnect().catch(function(){}); }catch(e){}
+  return lo.apply(this, arguments); }; })();
+
+
+function walletLogin() {
+  let key = $('wKey').value.trim(); const pin = $('wPin').value.trim(), type = $('wType').value;
+  if (!key) { alert('Masukkan Private Key WIF atau teks ENC.'); return; }
+  if (isEncryptedText(key)) {
+    if (!pin) { alert('PIN dibutuhkan untuk mendekripsi kunci ini.'); return; }
+    try { key = CryptoJS.AES.decrypt(key.replace(/^ENC:/, ''), pin).toString(CryptoJS.enc.Utf8).trim(); } catch (e) { key = ''; }
+    if (!key || !isValidWif(key)) { alert('Gagal mendekripsi: PIN salah atau data tidak valid.'); return; }
+  } else if (!isValidWif(key)) { alert('Private Key WIF tidak valid.'); return; }
+  liveWalletData.pkey = key; liveWalletData.address = addrFromPub(keyFromWif(key).getPublic(true, 'hex'), type);
+  $('wKey').value = ''; $('wPin').value = '';
+  $('walletLogin').classList.add('hide'); $('walletActive').classList.remove('hide');
+  $('wAddr').textContent = liveWalletData.address;
+  muatUtxo();
+}
+function walletLogout() {
+  liveWalletData = { pkey: null, address: null, balance: 0 };
+  utxoPool = []; utxoPilih = new Set(); utxoInfo = null; $('utxoCard').classList.add('hide'); $('utxoList').innerHTML = '';
+  $('walletActive').classList.add('hide'); $('walletLogin').classList.remove('hide');
+}
+async function getBalance(addr) {
+  const res = await fetch(`${API_BASE}/ext/getbalance/${addr}`); if (!res.ok) throw new Error('HTTP ' + res.status);
+  const n = parseFloat(await res.text()); return isNaN(n) ? 0 : n;
+}
+async function refreshBalance() {
+  const el = $('wBal'); el.textContent = '...';
+  try { liveWalletData.balance = await getBalance(liveWalletData.address); el.textContent = liveWalletData.balance + ' NUX'; }
+  catch (e) { el.textContent = 'gagal memuat saldo'; }
+}
+
+// ===== Pilihan UTXO (setelah login, sebelum inject) =====
+let utxoPool = [], utxoPilih = new Set(), utxoInfo = null, utxoMuat = false;
+function renderUtxo() {
+  const box = $('utxoList'); box.innerHTML = '';
+  box.classList.toggle('hide', !utxoPool.length);
+  utxoPool.forEach(u => {
+    const k = kunciUtxo(u), row = el('label', 'urow'), cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.checked = utxoPilih.has(k);
+    cb.onchange = () => { if (cb.checked) utxoPilih.add(k); else utxoPilih.delete(k); ringkasPilihan(); };
+    row.appendChild(cb); row.appendChild(el('b', '', fmtNux(u.value) + ' NUX'));
+    row.appendChild(el('span', 'mono', u.txid.slice(0, 10) + '…' + u.txid.slice(-6) + ':' + u.vout));
+    box.appendChild(row);
+  });
+  ringkasPilihan();
+}
+function ringkasPilihan() {
+  const sel = utxoPool.filter(u => utxoPilih.has(kunciUtxo(u))), tot = sel.reduce((a, u) => a + u.value, 0);
+  const todo = tix.filter(t => !t.txid), butuh = todo.reduce((a, t) => a + t.sats, 0);
+  let t = utxoPool.length + ' UTXO tersedia, dipilih ' + sel.length + ' (' + fmtNux(tot) + ' NUX).';
+  if (butuh) t += ' Tiket belum didanai: ' + fmtNux(butuh) + ' NUX + fee jaringan.';
+  const d = $('utxoSum'); d.textContent = t; d.className = 'usum ' + (butuh && tot < butuh ? 'bad' : '');
+}
+function pilihSemuaUtxo(v) {
+  utxoPilih = new Set(v ? utxoPool.map(kunciUtxo) : []); renderUtxo();
+}
+async function muatUtxo(jaga) {
+  if (!liveWalletData.address || utxoMuat) return;
+  utxoMuat = true; const lama = new Set(utxoPilih), pertama = !utxoPool.length;
+  $('utxoCard').classList.remove('hide');
+  note('msgU', '', 'Memeriksa UTXO yang tersedia (terkonfirmasi dan tidak ada di mempool)...');
+  try {
+    await refreshBalance(); txCache.clear();
+    const ut = await fetchUtxosTersedia(liveWalletData.address, liveWalletData.balance);
+    utxoInfo = ut.info; utxoPool = ut.list.slice().sort((a, b) => b.value - a.value);
+    const ada = new Set(utxoPool.map(kunciUtxo));
+    utxoPilih = new Set(pertama && !jaga ? [...ada] : [...lama].filter(k => ada.has(k)));
+    renderUtxo();
+    note('msgU', utxoPool.length && utxoInfo.mpOk ? 'ok' : 'bad', utxoPool.length ? ringkasUtxo(utxoInfo) : 'Tidak ada UTXO yang tersedia. ' + ringkasUtxo(utxoInfo) + '\nTunggu transaksi sebelumnya terkonfirmasi, lalu klik Muat ulang UTXO.');
+  } catch (e) {
+    utxoPool = []; utxoPilih = new Set(); renderUtxo();
+    note('msgU', 'bad', 'Gagal memuat UTXO: ' + e.message);
+  } finally { utxoMuat = false; }
+}
+
+// ===== Penerbitan tiket =====
+function susunBatch(pl, rc, own, rate) {
+  const seg = own.indexOf('0014') === 0, sum = rc.reduce((a, r) => a + r.sats, 0), nOut = rc.length + 1;
+  const feeOf = n => Math.max(MIN_FEE, Math.ceil(Math.ceil((seg ? 11 : 10) + (seg ? 68 : 148) * n + (seg ? 31 : 34) * nOut) / 1000 * rate * 1e8));
+  const sorted = pl.slice().sort((a, b) => ((a.confirmed === false) - (b.confirmed === false)) || (b.value - a.value));
+  const sel = []; let acc = 0;
+  for (const u of sorted) { sel.push(u); acc += u.value; if (acc >= sum + feeOf(sel.length)) break; }
+  let fee = feeOf(sel.length);
+  if (acc < sum + fee) throw new Error("Saldo UTXO tidak cukup: butuh " + fmtNux(sum + fee) + " NUX, tersedia " + fmtNux(acc) + " NUX.");
+  let change = acc - sum - fee; if (change < DUST_SATS) { fee += change; change = 0; }
+  const outputs = rc.map(r => ({ value: r.sats, script: r.script }));
+  let changeIdx = -1;
+  if (change) { outputs.push({ value: change, script: own }); changeIdx = outputs.length - 1; }
+  return { sel, outputs, fee, change, changeIdx };
+}
+function pakai(pl, b) {   // buang UTXO yang sudah dipakai; kembalian ada di mempool, jadi tidak dipakai lagi sebelum terkonfirmasi
+  const used = new Set(b.sel.map(kunciUtxo));
+  return pl.filter(u => !used.has(kunciUtxo(u)));
+}
+function buatTiket() {
+  const n = parseInt($('nTix').value, 10), v = Math.round(parseFloat($('nilai').value) * 1e8);
+  const kode = bersih($('kode').value).replace(/\s+/g, ''), ev = bersih($('evNama').value), tgl = $('evTgl').value, tempat = bersih($('evTempat').value);
+  if (!kode) return note('msgA', 'bad', 'Isi kode tiket.');
+  if (!ev) return note('msgA', 'bad', 'Isi nama event.');
+  if (!(n >= 1) || n > 300) return note('msgA', 'bad', 'Jumlah tiket harus 1 sampai 300.');
+  if (!(v >= 15000)) return note('msgA', 'bad', 'Nilai per tiket minimal 0.00015 NUX agar cukup untuk fee penarikan.');
+  if (tix.some(t => !t.txid) || tix.length) { if (!confirm("Daftar tiket yang sekarang akan diganti. Pastikan cadangannya sudah kamu simpan. Lanjutkan?")) return; }
+  tix = [];
+  for (let i = 0; i < n; i++) {
+    const kp = ec.genKeyPair({ entropy: Array.from(crypto.getRandomValues(new Uint8Array(32))) });
+    const priv = kp.getPrivate('hex').padStart(64, '0');
+    const wif = toBase58Check(Uint8Array.from([NUSACOIN_PARAMS.wif, ...hexToBytes(priv), 1]));
+    tix.push({ label: kode + '-' + String(i + 1).padStart(3, '0'), ev, wif, addr: addrFromPub(kp.getPublic(true, 'hex'), 'bech32'), sats: v, txid: '', tgl, tempat });
+  }
+  unduhCsv(); render();
+  note('msgA', 'ok', n + " tiket dibuat dan cadangan diunduh. Simpan berkas cadangannya, lalu lanjut ke langkah 2 untuk mendanai tiket.\nTotal nilai tiket: " + fmtNux(n * v) + " NUX (di luar fee jaringan).");
+}
+async function kirimTiket() {
+  if (!(liveWalletData.pkey || liveWalletData.ext)) return note('msgA', 'bad', 'Hubungkan Nusa Wallet / Nux Connect atau login dengan Private Key WIF dulu.');
+  const todo = tix.filter(t => !t.txid);
+  if (!todo.length) return note('msgA', 'bad', tix.length ? 'Semua tiket sudah didanai.' : 'Buat tiket dulu (langkah 1).');
+  const rate = parseFloat($('feeRate').value); if (isNaN(rate) || rate <= 0) return note('msgA', 'bad', 'Fee per kB tidak valid.');
+  const total = todo.reduce((a, t) => a + t.sats, 0);
+  if (!utxoPool.length) return note('msgA', 'bad', 'UTXO belum dimuat. Klik "Muat ulang UTXO" di kartu pilihan UTXO dulu.');
+  if (!utxoPilih.size) return note('msgA', 'bad', 'Pilih minimal satu UTXO di kartu "Pilih UTXO untuk pendanaan".');
+  if (!confirm("Danai " + todo.length + " tiket?\n\nTotal nilai tiket: " + fmtNux(total) + " NUX ditambah fee jaringan.\nHanya UTXO yang kamu pilih (terkonfirmasi, tidak ada di mempool) yang dipakai.\nPastikan berkas cadangan sudah tersimpan.\n\nTransaksi tidak bisa dibatalkan.")) return;
+  const btn = $('btnKirim'); btn.disabled = true; let k = 0;
+  try {
+    const own = addressToScriptHex(liveWalletData.address);
+    note('msgA', '', 'Memeriksa ulang UTXO pilihanmu (terkonfirmasi dan tidak ada di mempool)...');
+    const dipilih0 = utxoPilih.size;
+    await muatUtxo(true);   // segarkan status; pilihan dipertahankan
+    let pl = utxoPool.filter(u => utxoPilih.has(kunciUtxo(u))); const blocked = new Set();
+    if (pl.length < dipilih0) throw new Error((dipilih0 - pl.length) + ' UTXO pilihanmu sudah tidak tersedia (kemungkinan baru dipakai transaksi di mempool). Periksa pilihan di kartu UTXO, lalu klik langkah 2 lagi.');
+    if (!pl.length) throw new Error('Tidak ada UTXO yang dipilih.');
+    const nb = Math.ceil(todo.length / PER_TX);
+    for (let i = 0; i < todo.length; i += PER_TX) {
+      k++; note('msgA', '', "Mengirim transaksi " + k + " dari " + nb + "...");
+      const chunk = todo.slice(i, i + PER_TX), rc = chunk.map(t => ({ sats: t.sats, script: addressToScriptHex(t.addr) }));
+      let b = null, sent = null, lastMsg = '';
+      for (let tr = 0; tr < (liveWalletData.ext ? 3 : 15) && !sent; tr++) {
+        const avail = pl.filter(u => !blocked.has(kunciUtxo(u)));
+        try { b = susunBatch(avail, rc, own, rate); }
+        catch (e) {
+          if (blocked.size) throw new Error(e.message + '\n' + blocked.size + ' UTXO dilewati karena sedang dipakai transaksi di mempool. Tunggu terkonfirmasi, lalu klik langkah 2 lagi.');
+          if (k > 1) throw new Error(e.message + '\nKembalian transaksi sebelumnya masih di mempool dan tidak dipakai. Tunggu 1 blok terkonfirmasi, lalu klik langkah 2 lagi.');
+          throw new Error(e.message + '\nPilih UTXO tambahan di kartu pilihan UTXO jika ada.');
+        }
+        try {
+          const sg = await NXsign(b.sel, b.outputs, liveWalletData.pkey, own);
+          sent = sg.sent ? sg.txid : await broadcastRawTx(NODE_API, sg.raw, sg.txid);   // Nux Connect sudah menyiarkan sendiri
+        } catch (e) {
+          if (!CONFLICT_RE.test(e.message)) throw e;
+          lastMsg = e.message;
+          b.sel.forEach(u => { blocked.add(kunciUtxo(u)); utxoPilih.delete(kunciUtxo(u)); });   // ditolak node: jangan dipakai lagi, coba UTXO lain
+          note('msgA', '', "Transaksi " + k + ": node menolak (" + lastMsg.slice(0, 160) + "). " + b.sel.length + " UTXO dilewati, mencoba UTXO lain...");
+        }
+      }
+      if (!sent) { renderUtxo(); throw new Error('Semua UTXO yang dicoba ditolak node. Pesan node terakhir: ' + lastMsg + '\\n' + blocked.size + ' UTXO ditolak dan sudah dihapus dari pilihan. Cek transaksi tertunda (pending) di alamat wallet pada explorer; kalau ada transaksi pendanaan lama yang belum terkonfirmasi, tunggu sampai terkonfirmasi, lalu klik Muat ulang UTXO dan langkah 2.'); }
+      pl = pakai(pl, b); chunk.forEach(t => t.txid = sent);
+    }
+    note('msgA', 'ok', todo.length + " tiket didanai dalam " + nb + " transaksi. Tunggu konfirmasi, lalu buka tab Tiket untuk mencetak.");
+    show('B'); render();
+  } catch (e) {
+    note('msgA', 'bad', "Berhenti di transaksi " + k + ": " + e.message + "\n\nTiket yang sudah didanai: " + tix.filter(t => t.txid).length + " dari " + tix.length + ". Klik langkah 2 lagi untuk melanjutkan sisanya.");
+  } finally { btn.disabled = false; setTimeout(muatUtxo, 3000); }
+}
+
+// ===== Daftar, cetak, cadangan =====
+function el(tag, cls, txt) { const d = document.createElement(tag); if (cls) d.className = cls; if (txt !== undefined) d.textContent = txt; return d; }
+function fmtTgl(v) {
+  const d = new Date(v + 'T00:00:00');
+  return isNaN(d) ? v : d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+function render() {
+  const sh = $('sheet'); sh.innerHTML = '';
+  tix.forEach(t => {
+    const c = el('div', 'tk'), main = el('div', 'tk-main');
+    const top = el('div', 'tk-top'); top.append(el('span', '', 'TIKET MASUK'), el('span', '', 'ADMIT ONE'));
+    const body = el('div', 'tk-body'), q = el('div', 'qrb'), info = el('div', 'tk-info');
+    info.append(el('div', 'tk-lbl', 'No. Tiket'), el('div', 'no', t.label));
+    if (t.tgl) info.append(el('div', 'tk-lbl', 'Tanggal'), el('div', 'tk-val', fmtTgl(t.tgl)));
+    if (t.tempat) info.append(el('div', 'tk-lbl', 'Tempat'), el('div', 'tk-val', t.tempat));
+    info.append(el('div', 'tk-lbl', 'Berlaku'), el('div', 'tk-val', '1 orang, 1 kali masuk'),
+      el('small', '', 'Satu kali pakai. Jangan dibagikan atau difoto.'));
+    body.append(q, info);
+    main.append(top, el('div', 'tk-ev', t.ev), body);
+    const stub = el('div', 'tk-stub'); stub.append(el('div', 'tk-v', t.label), el('div', 'tk-bars'));
+    c.append(main, stub); sh.appendChild(c);
+    try { new QRCode(q, { text: TAG + t.wif + '|' + t.label, width: 150, height: 150, correctLevel: QRCode.CorrectLevel.L }); } catch (e) { q.textContent = 'QR gagal dibuat.'; }
+    t.el = c;
+  });
+  if (tix.length) note('msgB', '', tix.length + " tiket, " + tix.filter(t => t.txid).length + " sudah didanai.");
+}
+function unduhCsv() {
+  if (!tix.length) return note('msgB', 'bad', 'Belum ada tiket.');
+  const csv = "label,event,alamat,wif,txid,tanggal,tempat\n" + tix.map(t => [t.label, t.ev, t.addr, t.wif, t.txid, t.tgl || "", t.tempat || ""].join(",")).join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  a.download = "cadangan-tiket-" + tix[0].label.split('-')[0] + ".csv"; a.click();
+}
+function impor() {
+  const f = $('csv').files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    const out = []; let bad = 0;
+    r.result.split(/\r?\n/).forEach((ln, i) => {
+      const p = ln.trim().split(','); if (p.length < 4 || (i === 0 && p[0] === 'label')) return;
+      if (!isValidWif(p[3])) { bad++; return; }
+      out.push({ label: p[0], ev: p[1], wif: p[3], addr: addrFromPub(keyFromWif(p[3]).getPublic(true, 'hex'), 'bech32'), sats: 0, txid: p[4] || '', tgl: p[5] || '', tempat: p[6] || '' });
+    });
+    tix = out; render();
+    note('msgB', bad ? 'bad' : 'ok', out.length + " tiket dimuat." + (bad ? " " + bad + " baris dengan kunci tidak valid dilewati." : ""));
+  };
+  r.readAsText(f);
+}
+async function cekStatus() {
+  if (!tix.length) return note('msgB', 'bad', 'Belum ada tiket.');
+  let a = 0, k = 0;
+  note('msgB', '', 'Memeriksa saldo tiket...');
+  await mapPool(tix, async t => {
+    try { const b = await getBalance(t.addr); t.el.style.borderColor = b > 0 ? 'var(--ok)' : 'var(--bad)'; if (b > 0) a++; else k++; }
+    catch (e) { t.el.style.borderColor = '#e0a800'; }
+  });
+  note('msgB', 'ok', "Aktif (belum dipakai): " + a + "\nKosong (sudah dipakai atau belum terkonfirmasi): " + k + "\nGagal diperiksa: " + (tix.length - a - k) + "\nBingkai hijau = aktif, merah = kosong, kuning = gagal diperiksa.");
+}
+
+// ===== Gerbang =====
+function showRes(cls, title, detail) {
+  const el = $('gRes'); el.className = 'msg ' + cls; el.innerHTML = '';
+  const b = document.createElement('b'); b.textContent = title; el.appendChild(b); el.appendChild(document.createTextNode(detail || ''));
+}
+async function proses(text) {
+  const m = String(text).trim().match(/^NUXTIX1\|([1-9A-HJ-NP-Za-km-z]+)\|(.*)$/);
+  if (!m) return showRes('bad', 'BUKAN TIKET', 'Kode bukan tiket Nusachain.');
+  const wif = m[1], label = m[2] || '(tanpa nomor)', cek = $('gCek').checked;
+  if (!isValidWif(wif)) return showRes('bad', 'TIKET TIDAK VALID', label + '\nKunci tiket rusak.');
+  let destScript = null;
+  if (!cek) { try { destScript = addressToScriptHex($('gDest').value.trim()); } catch (e) { return showRes('bad', 'ALAMAT PANITIA SALAH', e.message); } }
+  const addr = addrFromPub(keyFromWif(wif).getPublic(true, 'hex'), 'bech32');
+  if (terpakai.has(addr)) return showRes('bad', 'SUDAH DIPAKAI', label + ' sudah masuk di perangkat ini.');
+  showRes('', 'Memeriksa...', label);
+  try {
+    const bal = await getBalance(addr);
+    if (!(bal > 0)) return showRes('bad', 'DITOLAK', label + '\nSaldo tiket kosong: sudah dipakai, atau pendanaan belum terkonfirmasi.');
+    const list = await fetchUtxos(addr, bal);
+    if (!list.length) throw new Error('UTXO tiket tidak ditemukan, coba pindai lagi.');
+    const total = list.reduce((a, u) => a + u.value, 0);
+    if (cek) return showRes('ok', 'TIKET AKTIF', label + '\nBelum dipakai. Nilai ' + fmtNux(total) + ' NUX.');
+    const fee = Math.max(MIN_FEE, Math.ceil((11 + 68 * list.length + 31) / 1000 * 0.001 * 1e8)), out = total - fee;
+    if (out < DUST_SATS) throw new Error('Nilai tiket terlalu kecil untuk membayar fee penarikan.');
+    const own = addressToScriptHex(addr);
+    const { raw, txid } = buildSignedTransaction(list, [{ value: out, script: destScript }], wif, own);
+    let sent;
+    try { sent = await broadcastRawTx(NODE_API, raw, txid); }
+    catch (e) { if (CONFLICT_RE.test(e.message)) { terpakai.add(addr); return showRes('bad', 'SUDAH DIPAKAI', label + '\nJaringan menolak: UTXO tiket sudah dibelanjakan.'); } throw e; }
+    terpakai.add(addr);
+    logMasuk.unshift(new Date().toLocaleTimeString('id-ID') + '  ' + label + '  ' + sent.slice(0, 12) + '...');
+    $('gLog').textContent = 'Masuk: ' + logMasuk.length + '\n' + logMasuk.slice(0, 30).join('\n');
+    showRes('ok', 'SILAKAN MASUK', label + '\nTXID: ' + sent);
+  } catch (e) { showRes('bad', 'GAGAL, PINDAI ULANG', label + '\n' + e.message); }
+}
+let camStream = null, camOn = false, busy = false, lastText = '', lastAt = 0;
+function hentiCam() { camOn = false; if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; } $('camBox').classList.add('hide'); }
+async function jsqrReady() {
+  if (typeof jsQR === 'function') return true;
+  for (const u of ['https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js', 'https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js']) {
+    try { await new Promise((ok, er) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = er; document.head.appendChild(s); }); if (typeof jsQR === 'function') return true; } catch (e) {}
+  }
+  return false;
+}
+async function mulaiCam() {
+  const v = $('cam');
+  try { camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); }
+  catch (e) { return showRes('bad', 'KAMERA GAGAL', e.message + '\nIzinkan akses kamera (butuh HTTPS), atau tempel kode tiket manual.'); }
+  v.srcObject = camStream; await v.play(); $('camBox').classList.remove('hide'); camOn = true;
+  const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
+  const bd = window.BarcodeDetector ? new BarcodeDetector({ formats: ['qr_code'] }) : null;
+  let last = 0;
+  const loop = async () => {
+    if (!camOn) return;
+    const now = performance.now();
+    if (!busy && now - last > 250 && v.readyState >= 2 && v.videoWidth) {
+      last = now;
+      try {
+        let text = null;
+        if (bd) { const r = await bd.detect(v); if (r.length) text = r[0].rawValue; }
+        if (!text) {
+          if (!(await jsqrReady())) throw new Error('Pustaka pemindai QR (jsQR) gagal dimuat.');
+          const sc = Math.min(1, 800 / v.videoWidth); c.width = Math.round(v.videoWidth * sc); c.height = Math.round(v.videoHeight * sc);
+          x.drawImage(v, 0, 0, c.width, c.height);
+          const id = x.getImageData(0, 0, c.width, c.height), r = jsQR(id.data, id.width, id.height, { inversionAttempts: 'attemptBoth' });
+          if (r) text = r.data;
+        }
+        $('camStat').textContent = text ? '' : 'Mencari QR...';
+        if (text && (text !== lastText || Date.now() - lastAt > 4000)) {
+          lastText = text; lastAt = Date.now(); busy = true;
+          try { await proses(text); } finally { busy = false; lastAt = Date.now(); }
+        }
+      } catch (e) { $('camStat').textContent = 'Error pemindai: ' + e.message; }
+    }
+    requestAnimationFrame(loop);
+  };
+  loop();
+}
+</script>
+</body>
+</html>

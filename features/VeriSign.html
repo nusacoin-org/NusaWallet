@@ -1,0 +1,1464 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+<meta name="nusa:title" content="VeriSign">
+<meta name="nusa:title-en" content="VeriSign">
+<meta name="nusa:desc" content="Hash SHA-256, verifikasi dokumen, integrasi explorer">
+<meta name="nusa:desc-en" content="SHA-256 hashing, document verification, explorer link">
+<meta name="nusa:icon" content="fa-solid fa-file-contract">
+<meta name="nusa:order" content="200">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nusachain Verisign & Explorer Integration</title>
+  <script src="https://www.nusachain.org/Dompet/nux-bridge.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root {
+      /* Brand Colors */
+      --nux-green: #27ae60;
+      --nux-green-dark: #1e8449;
+      --nux-green-deep: #0f3d26;
+      --gold: #d4a017;
+
+      /* Light Mode Tokens (Default) */
+      --bg: #f7f5ef;
+      --surface: #ffffff;
+      --surface-2: #f0efe6;
+      --ink: #16231c;
+      --ink-soft: #56645c;
+      --border: #e3ded0;
+      --shadow: rgba(15, 61, 38, 0.18);
+
+      --radius: 12px;
+    }
+
+    html.dark {
+      /* Dark Mode Tokens */
+      --bg: #0d1712;
+      --surface: #142219;
+      --surface-2: #182a1e;
+      --ink: #eef3ec;
+      --ink-soft: #9db3a4;
+      --border: #24382c;
+      --shadow: rgba(0, 0, 0, 0.55);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
+    body { background-color: var(--bg); color: var(--ink-soft); min-height: 100vh; display: flex; flex-direction: column; transition: background-color .3s, color .3s; }
+
+    header { background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; }
+    .nav-container { max-width: 1000px; margin: 0 auto; padding: 1rem 1.5rem; display: flex; justify-content: space-between; align-items: center; }
+    .brand { display: flex; align-items: center; gap: 0.75rem; text-decoration: none; color: var(--ink); }
+    .brand img { height: 40px; width: auto; object-fit: contain; }
+    .brand-title { font-weight: 700; font-size: 1.25rem; color: var(--ink); }
+    .brand-title span { color: var(--nux-green); }
+
+    .header-controls { display: flex; align-items: center; gap: 0.75rem; }
+
+    .lang-switcher {
+      display: flex;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+    }
+
+    .lang-btn {
+      background: transparent;
+      border: none;
+      color: var(--ink-soft);
+      padding: 4px 10px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      border-radius: 6px;
+      transition: all 0.2s;
+    }
+
+    .lang-btn.active {
+      background: var(--nux-green);
+      color: #ffffff;
+    }
+
+    .theme-toggle-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--gold);
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      transition: background 0.2s;
+    }
+
+    .tabs-wrapper { background: var(--surface); border-bottom: 1px solid var(--border); }
+    .tabs-container { max-width: 1000px; margin: 0 auto; display: flex; padding: 0 1.5rem; gap: 2rem; }
+    .tab-btn { padding: 1rem 0.5rem; background: none; border: none; border-bottom: 3px solid transparent; font-size: 0.95rem; font-weight: 600; color: var(--ink-soft); cursor: pointer; display: flex; align-items: center; gap: 0.5rem; transition: all 0.2s; }
+    .tab-btn:hover, .tab-btn.active { color: var(--nux-green); border-bottom-color: var(--nux-green); }
+
+    main { flex: 1; max-width: 1000px; width: 100%; margin: 2rem auto; padding: 0 1.5rem; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    .panel { background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); box-shadow: 0 4px 20px var(--shadow); padding: 2rem; margin-bottom: 1.5rem; }
+    .panel-title { font-size: 1.35rem; font-weight: 700; color: var(--ink); margin-bottom: 0.35rem; }
+    .panel-desc { color: var(--ink-soft); font-size: 0.9rem; line-height: 1.5; margin-bottom: 1.5rem; }
+
+    .drop-zone { border: 2px dashed rgba(39, 174, 96, 0.4); background: var(--surface-2); border-radius: var(--radius); padding: 2rem 1.5rem; text-align: center; cursor: pointer; position: relative; transition: all 0.2s; }
+    .drop-zone:hover { border-color: var(--nux-green); }
+    .drop-zone input[type="file"] { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+    
+    .form-group { margin-bottom: 1.25rem; }
+    .form-label { display: block; font-size: 0.875rem; font-weight: 600; color: var(--ink-soft); margin-bottom: 0.5rem; }
+    .form-input { width: 100%; padding: 0.85rem 1rem; background: var(--surface-2); color: var(--ink); border: 1px solid var(--border); border-radius: 8px; font-size: 0.9rem; outline: none; transition: border-color 0.2s; }
+    .form-input:focus { border-color: var(--nux-green); box-shadow: 0 0 0 3px rgba(39, 174, 96, 0.18); }
+    .form-input.code { font-family: 'Courier New', Courier, monospace; font-size: 0.85rem; }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.85rem 1.5rem; background: var(--nux-green); color: #ffffff; border: none; border-radius: 8px; font-size: 0.95rem; font-weight: 600; cursor: pointer; width: 100%; transition: background 0.2s; }
+    .btn:hover { background: var(--nux-green-dark); }
+
+    .result-box { margin-top: 1.5rem; padding: 1.25rem; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border); display: none; color: var(--ink); }
+    .hash-display { background: var(--surface); padding: 0.85rem; border-radius: 6px; border: 1px solid var(--border); font-family: monospace; font-size: 0.9rem; word-break: break-all; margin-top: 0.5rem; color: var(--ink); }
+
+    .status-card { margin-top: 1.5rem; padding: 1.25rem; border-radius: 8px; display: none; background: var(--surface-2); border: 1px solid var(--border); }
+    .status-card.valid { display: block; border-color: var(--nux-green); color: var(--ink); }
+    .status-card.invalid { display: block; border-color: #e74c3c; color: var(--ink); }
+    .status-title { font-weight: 700; font-size: 1rem; display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
+
+    footer { background: var(--surface); border-top: 1px solid var(--border); padding: 1.5rem; text-align: center; margin-top: auto; font-size: 0.9rem; color: var(--ink-soft); }
+    footer span { color: var(--nux-green); font-weight: 700; }
+    select.form-input { appearance: auto; }
+    .row { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+    .row > * { flex: 1; min-width: 140px; }
+    .btn.secondary { background: var(--surface-2); color: var(--ink); border: 1px solid var(--border); }
+    .btn.secondary:hover { border-color: var(--nux-green); }
+    .btn:disabled { opacity: .6; cursor: not-allowed; }
+    .warn { background: rgba(212,160,23,.12); border: 1px solid var(--gold); color: var(--ink); border-radius: 8px; padding: .75rem 1rem; font-size: .8rem; line-height: 1.5; margin-bottom: 1.25rem; }
+    .addr-box { font-family: monospace; word-break: break-all; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: .75rem; color: var(--ink); font-size: .85rem; }
+    .balance { font-size: 1.6rem; font-weight: 700; color: var(--nux-green); margin: .5rem 0 1rem; }
+  html[data-net="testnet"]{--nux-green:#d98a1e;--nux-green-dark:#b36f12}
+    #dbBody td,#dbHead th{padding:.4rem .5rem;border-top:1px solid var(--border);word-break:break-all;text-align:left;font-size:.78rem;color:var(--ink)}
+    #testnetDb table{width:100%;border-collapse:collapse}
+    /* ===== RESPONSIF / TAMPILAN HP ===== */
+    html { -webkit-text-size-adjust: 100%; }
+    body { min-height: 100vh; min-height: 100dvh; }
+    main, .panel { min-width: 0; }
+    img { max-width: 100%; }
+    .status-card, .result-box, .addr-box { overflow-wrap: anywhere; }
+    .status-title { flex-wrap: wrap; }
+    .btn, .tab-btn, .lang-btn, .theme-toggle-btn { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    .brand-title { min-width: 0; }
+
+    @media (max-width: 720px) {
+      /* Header: judul di atas, kontrol di bawah (tidak lagi meluap ke samping) */
+      header { position: static; }
+      .nav-container { flex-direction: column; align-items: stretch; gap: .75rem; padding: .75rem 1rem; }
+      .brand { gap: .6rem; }
+      .brand img { height: 32px; }
+      .brand-title { font-size: 1.05rem; line-height: 1.25; }
+      .header-controls { width: 100%; justify-content: space-between; gap: .5rem; }
+      .lang-btn { padding: 8px 12px; font-size: .78rem; }
+      .theme-toggle-btn { width: 40px; height: 40px; flex: none; }
+
+      /* Tab: tiga kolom sama lebar, ikon di atas teks, tanpa geser samping */
+      .tabs-container { padding: 0; gap: 0; }
+      .tab-btn { flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: flex-start; align-items: center;
+                 gap: .3rem; padding: .7rem .25rem .6rem; font-size: .72rem; line-height: 1.25; text-align: center; }
+      .tab-btn i { font-size: 1.05rem; }
+
+      /* Konten */
+      main { margin: 1rem auto; padding: 0 .75rem; }
+      .panel { padding: 1.1rem; margin-bottom: 1rem; }
+      .panel-title { font-size: 1.15rem; }
+      .panel-desc { font-size: .85rem; margin-bottom: 1.1rem; }
+      .drop-zone { padding: 1.25rem 1rem; }
+      .form-group { margin-bottom: 1rem; }
+
+      /* Input 16px agar iOS tidak zoom otomatis saat fokus */
+      .form-input, .form-input.code { font-size: 16px; padding: .8rem .85rem; }
+      select.form-input { min-height: 46px; }
+      .btn { min-height: 46px; padding: .75rem 1rem; text-align: center; line-height: 1.3; }
+
+      /* Baris isian ditumpuk satu kolom */
+      .row { flex-direction: column; flex-wrap: nowrap; gap: .75rem; }
+      .row > * { flex: none; width: 100%; min-width: 0; }
+      .row > .form-group { margin-bottom: 0; }
+      .row > .form-group:last-child { margin-bottom: 1rem; }
+      #scanBlocksInput { max-width: none !important; }
+      /* baris judul + tombol (Wallet Aktif / Keluar) tetap sejajar */
+      .row.row-inline { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+      .row.row-inline > * { flex: 0 1 auto; width: auto; }
+      .row.row-inline .panel-title { margin-bottom: 0; }
+
+      .balance { font-size: 1.35rem; }
+      .hash-display { font-size: .8rem; padding: .7rem; }
+      #testnetDb table { min-width: 520px; }
+      #dbBody td, #dbHead th { padding: .35rem .4rem; font-size: .7rem; }
+      footer { padding: 1rem; font-size: .8rem; }
+    }
+
+    @media (max-width: 380px) {
+      .brand-title { font-size: .95rem; }
+      .header-controls { flex-wrap: wrap; justify-content: center; }
+      .tab-btn { font-size: .68rem; }
+      .panel { padding: .95rem; }
+    }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/elliptic/6.5.4/elliptic.min.js"></script>
+</head>
+<body>
+
+  <header>
+    <div class="nav-container">
+      <a href="#" class="brand">
+        <img src="https://iili.io/Cr21Nx2.th.png" alt="Nusachain Logo">
+        <span class="brand-title">Nusachain <span>Verisign & Explorer</span></span>
+      </a>
+
+      <div class="header-controls">
+        <div class="lang-switcher" title="Network"><button id="btnNetMain" class="lang-btn active" onclick="setNetwork('mainnet')">Mainnet</button><button id="btnNetTest" class="lang-btn" onclick="setNetwork('testnet')">Testnet</button></div>
+        <div class="lang-switcher">
+          <button id="btnIN" class="lang-btn active" onclick="setLanguage('id')">IN</button>
+          <button id="btnEN" class="lang-btn" onclick="setLanguage('en')">EN</button>
+        </div>
+        <button class="theme-toggle-btn" id="themeToggleBtn" onclick="toggleTheme()">
+          <i id="themeIcon" class="fa-solid fa-sun"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="tabs-wrapper">
+    <div class="tabs-container">
+      <button id="tabBtnGen" class="tab-btn active" onclick="switchTab('generator')"><i class="fa-solid fa-plus"></i> Generator Hash</button>
+      <button id="tabBtnVer" class="tab-btn" onclick="switchTab('verifier')"><i class="fa-solid fa-shield-halved"></i> Verifikasi & Explorer Match</button>
+      <button id="tabBtnInj" class="tab-btn" onclick="switchTab('inject')"><i class="fa-solid fa-link"></i> <span data-i="tabInj">Wallet & Inject</span></button>
+    </div>
+  </div>
+
+  <main>
+    <!-- TAB 1: GENERATOR -->
+    <div id="tab-generator" class="tab-content active">
+      <div class="panel">
+        <h1 id="genTitle" class="panel-title">Generator Hash SHA-256</h1>
+        <p id="genDesc" class="panel-desc">Unggah file jenis apapun untuk mendapatkan nilai sidik jari digital (SHA-256).</p>
+        
+        <div class="drop-zone">
+          <input type="file" id="genFileInput" onchange="handleGenFileSelect(this.files)">
+          <div style="font-size: 2rem; color: var(--nux-green); margin-bottom: 0.5rem;"><i class="fa-solid fa-cloud-arrow-up"></i></div>
+          <div id="genDropText" style="font-weight: 600; color: var(--ink);">Pilih atau Seret File ke Sini</div>
+        </div>
+
+        <div id="genResult" class="result-box">
+          <strong id="genResultLabel">Hasil SHA-256 Hash:</strong>
+          <div class="hash-display" id="genHashOutput">-</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: VERIFIKASI & EXPLORER MATCHING -->
+    <div id="tab-verifier" class="tab-content">
+      <div class="panel">
+        <h1 id="verTitle" class="panel-title">Verifikasi Dokumen & Pencocokan Explorer</h1>
+        <p id="verDesc" class="panel-desc">Unggah file Anda. Sistem akan mencocokkannya dengan database lokal / OP_RETURN Explorer. Masukkan TXID jika Anda memilikinya, atau biarkan sistem mencocokkannya secara otomatis.</p>
+
+        <div class="form-group">
+          <label id="lblStep1" class="form-label">1. Unggah File</label>
+          <div class="drop-zone" style="padding: 1.5rem;">
+            <input type="file" id="verFileInput" onchange="handleVerFileSelect(this.files)">
+            <div id="verFileText" style="font-weight: 600; color: var(--ink);">Klik atau seret file ke sini</div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label id="lblStep2" class="form-label" for="manualTxidInput">2. Masukkan TXID Verisign (Opsional / Jika Pemilik Memiliki)</label>
+          <input type="text" id="manualTxidInput" class="form-input code" placeholder="Contoh: 7d2876... (Kosongkan untuk pencocokan otomatis via Database/Explorer)">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" data-i="vrScan">Pencarian tanpa TXID: alamat penerbit (opsional, pisahkan koma) &amp; jumlah blok terakhir yang dipindai</label>
+          <div class="row"><input type="text" id="issuerAddrInput" class="form-input code" placeholder="nu1q..., N..."><input type="number" id="scanBlocksInput" class="form-input" value="200" min="0" style="max-width:140px"></div>
+        </div>
+
+        <div class="form-group">
+          <label id="lblStep3" class="form-label" for="refHashInput">3. Hash SHA-256 (Otomatis terisi dari file)</label>
+          <input type="text" id="refHashInput" class="form-input code" placeholder="Hash file...">
+        </div>
+
+        <button class="btn" onclick="verifyWithExplorer()">
+          <i class="fa-solid fa-magnifying-glass-chart"></i> <span id="btnVerifyText">Cocokkan dengan Explorer & Database</span>
+        </button>
+
+        <div id="verStatusCard" class="status-card">
+          <div id="verStatusTitle" class="status-title"></div>
+          <div style="font-size: 0.85rem; margin-top: 0.5rem;">
+            <strong id="lblTxDetails">Detail Transaksi / On-Chain Info:</strong>
+            <div id="verExplorerDetails" class="hash-display" style="margin-top: 0.25rem;"></div>
+          </div>
+        </div>
+      </div>
+      <div id="testnetDb" class="panel" style="display:none">
+        <div id="saveBox" style="display:none">
+          <label class="form-label"><input type="checkbox" id="saveChk" onchange="toggleSaveMenu()"> <span data-i="dbSaveQ"></span></label>
+          <div id="saveFields" style="display:none">
+            <div class="form-group"><label class="form-label" data-i="dbDesc"></label><input type="text" id="autoRegDesc" class="form-input"></div>
+            <div class="row"><div class="form-group"><label class="form-label">TXID</label><input type="text" id="autoRegTxid" class="form-input code" readonly></div>
+            <div class="form-group"><label class="form-label">Hash SHA-256</label><input type="text" id="autoRegHash" class="form-input code" readonly></div></div>
+            <button class="btn" onclick="submitAutoSaveData()"><i class="fa-solid fa-cloud-arrow-up"></i> <span data-i="dbSave"></span></button>
+          </div>
+        </div>
+        <h1 class="panel-title" data-i="dbHead"></h1>
+        <div style="overflow-x:auto"><table><thead id="dbHead"><tr><th data-i="dbDesc"></th><th>TXID</th><th>Hash SHA-256</th></tr></thead><tbody id="dbBody"></tbody></table></div>
+      </div>
+    </div>
+    <!-- TAB 3: LOGIN WALLET & INJECT -->
+    <div id="tab-inject" class="tab-content">
+      <div id="walletLogin" class="panel">
+        <h1 class="panel-title" data-i="wlTitle">Login Wallet Nusacoin</h1>
+        <p class="panel-desc" data-i="wlDesc">Masuk dengan Private Key WIF atau teks terenkripsi (ENC + PIN). Kunci hanya diproses di browser ini dan tidak dikirim ke server mana pun.</p>
+        <button class="btn" id="btnExt" type="button" onclick="walletConnectExt()"><i class="fa-solid fa-plug"></i> <span data-i="extBtn">Hubungkan Wallet Extension (Nusa Wallet / NUX Connect)</span></button>
+        <div id="msgExt"></div>
+        <p class="panel-desc" style="margin:1rem 0 .5rem" data-i="extOr">atau login manual dengan kunci:</p>
+        <div class="form-group">
+          <label class="form-label" data-i="wlKey">Private Key WIF / Teks ENC / Alamat (baca-saja)</label>
+          <input type="password" id="wKey" class="form-input code" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="row">
+          <div class="form-group"><label class="form-label" data-i="wlPin">PIN (jika terenkripsi)</label><input type="password" id="wPin" class="form-input" autocomplete="off"></div>
+          <div class="form-group"><label class="form-label" data-i="wlType">Tipe Alamat</label>
+            <select id="wType" class="form-input"><option value="bech32">Bech32 (nu1q...)</option><option value="p2pkh">P2PKH (N...)</option></select></div>
+        </div>
+        <button class="btn" onclick="walletLogin()"><i class="fa-solid fa-right-to-bracket"></i> <span data-i="wlBtn">Login Wallet</span></button>
+      </div>
+
+      <div id="walletActive" style="display:none">
+        <div class="panel">
+          <div class="row row-inline" style="align-items:center; justify-content:space-between">
+            <h1 class="panel-title" data-i="waTitle">Wallet Aktif</h1>
+            <button class="btn secondary" style="width:auto" onclick="walletLogout()"><i class="fa-solid fa-right-from-bracket"></i> <span data-i="waOut">Keluar</span></button>
+          </div>
+          <div id="wAddr" class="addr-box"></div>
+          <div class="balance" id="wBal">-</div>
+          <button class="btn secondary" style="width:auto" onclick="refreshBalance()"><i class="fa-solid fa-rotate"></i> <span data-i="waRefresh">Refresh Saldo</span></button>
+        </div>
+
+        <div class="panel">
+          <h1 class="panel-title" data-i="inTitle">Inject Hash ke Blockchain</h1>
+          <p class="panel-desc" data-i="inDesc">Hash SHA-256 dokumen ditulis ke blockchain Nusacoin lewat output OP_RETURN. Transaksi ini permanen dan memerlukan fee jaringan.</p>
+          <div class="warn" data-i="inWarn">Data di blockchain tidak bisa dihapus atau diubah. Pastikan file dan hash sudah benar sebelum inject.</div>
+          <div class="form-group">
+            <label class="form-label" data-i="inFile">1. Pilih File (hash terisi otomatis)</label>
+            <div class="drop-zone" style="padding:1.25rem">
+              <input type="file" id="injFileInput" onchange="handleInjFile(this.files)">
+              <div id="injFileText" style="font-weight:600; color: var(--ink)">Klik atau seret file ke sini</div>
+            </div>
+          </div>
+          <div class="form-group"><label class="form-label" data-i="inHash">2. Hash SHA-256</label><input type="text" id="injHash" class="form-input code" placeholder="64 hex" spellcheck="false"></div>
+          <div class="row">
+            <div class="form-group"><label class="form-label" data-i="inDescLbl">Keterangan (disimpan lokal untuk pencocokan)</label><input type="text" id="injNote" class="form-input"></div>
+            <div class="form-group"><label class="form-label" data-i="inFee">Fee (NUX)</label><input type="number" id="injFee" class="form-input" step="0.00000001" value="0.0001"></div>
+          </div>
+          <button class="btn" id="btnInject" onclick="injectData()"><i class="fa-solid fa-link"></i> <span data-i="inBtn">Inject ke Blockchain</span></button>
+          <div id="injResult" class="status-card"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <span id="footerText">Powered by <span>Nusachain Explorer Integration</span></span>
+  </footer>
+
+  <script>
+    let currentLang = 'id';
+
+    const translations = {
+      id: {
+        tabBtnGen: '<i class="fa-solid fa-plus"></i> Generator Hash',
+        tabBtnVer: '<i class="fa-solid fa-shield-halved"></i> Verifikasi & Explorer Match',
+        genTitle: "Generator Hash SHA-256",
+        genDesc: "Unggah file jenis apapun untuk mendapatkan nilai sidik jari digital (SHA-256).",
+        genDropText: "Pilih atau Seret File ke Sini",
+        genResultLabel: "Hasil SHA-256 Hash:",
+        verTitle: "Verifikasi Dokumen & Pencocokan Explorer",
+        verDesc: "Unggah file Anda. Sistem akan mencocokkannya dengan database lokal / OP_RETURN Explorer. Masukkan TXID jika Anda memilikinya, atau biarkan sistem mencocokkannya secara otomatis.",
+        lblStep1: "1. Unggah File",
+        verFileTextDefault: "Klik atau seret file ke sini",
+        lblStep2: "2. Masukkan TXID Verisign (Opsional / Jika Pemilik Memiliki)",
+        phTxid: "Contoh: 7d2876... (Kosongkan untuk pencocokan otomatis via Database/Explorer)",
+        lblStep3: "3. Hash SHA-256 (Otomatis terisi dari file)",
+        phHash: "Hash file...",
+        btnVerifyText: "Cocokkan dengan Explorer & Database",
+        lblTxDetails: "Detail Transaksi / On-Chain Info:",
+        msgComputing: "Menghitung hash...",
+        msgGenFail: "Gagal memproses file.",
+        msgFileErr: "Silakan unggah file atau masukkan hash terlebih dahulu.",
+        msgChecking: "Menghubungkan ke Explorer & Memeriksa Database...",
+        msgMatching: "Memproses pencocokan...",
+        msgVerifySuccess: "VERIFIKASI BERHASIL: Hash & TXID Cocok dengan Explorer!",
+        msgVerifyFail: "VERIFIKASI GAGAL: Tidak Ditemukan di Explorer / Database",
+        lblDesc: "Keterangan:",
+        lblBlock: "Block Index:",
+        lblConfirm: "Konfirmasi:",
+        lblOnChainValid: "On-Chain Valid",
+        lblStatus: "Status:",
+        lblMatchDb: "Cocok dengan Database Verisign",
+        lblNoOpReturn: "tidak memiliki catatan OP_RETURN atau TXID yang cocok dengan database verisign saat ini."
+      },
+      en: {
+        tabBtnGen: '<i class="fa-solid fa-plus"></i> Hash Generator',
+        tabBtnVer: '<i class="fa-solid fa-shield-halved"></i> Verification & Explorer Match',
+        genTitle: "SHA-256 Hash Generator",
+        genDesc: "Upload any file type to get its digital fingerprint value (SHA-256).",
+        genDropText: "Choose or Drag File Here",
+        genResultLabel: "SHA-256 Hash Result:",
+        verTitle: "Document Verification & Explorer Match",
+        verDesc: "Upload your file. The system will match it with the local database / OP_RETURN Explorer. Enter a TXID if you have one, or let the system match it automatically.",
+        lblStep1: "1. Upload File",
+        verFileTextDefault: "Click or drag file here",
+        lblStep2: "2. Enter Verisign TXID (Optional / If Owned)",
+        phTxid: "Example: 7d2876... (Leave empty for auto-match via Database/Explorer)",
+        lblStep3: "3. SHA-256 Hash (Auto-filled from file)",
+        phHash: "File hash...",
+        btnVerifyText: "Match with Explorer & Database",
+        lblTxDetails: "Transaction Details / On-Chain Info:",
+        msgComputing: "Calculating hash...",
+        msgGenFail: "Failed to process file.",
+        msgFileErr: "Please upload a file or enter a hash first.",
+        msgChecking: "Connecting to Explorer & Checking Database...",
+        msgMatching: "Processing match...",
+        msgVerifySuccess: "VERIFICATION SUCCESSFUL: Hash & TXID Match with Explorer!",
+        msgVerifyFail: "VERIFICATION FAILED: Not Found in Explorer / Database",
+        lblDesc: "Description:",
+        lblBlock: "Block Index:",
+        lblConfirm: "Confirmation:",
+        lblOnChainValid: "On-Chain Valid",
+        lblStatus: "Status:",
+        lblMatchDb: "Matches Verisign Database",
+        lblNoOpReturn: "has no OP_RETURN record or TXID matching the current verisign database."
+      }
+    };
+
+    function setLanguage(lang) {
+      currentLang = lang;
+      const t = translations[lang];
+
+      document.getElementById('btnIN').classList.toggle('active', lang === 'id');
+      document.getElementById('btnEN').classList.toggle('active', lang === 'en');
+
+      document.getElementById('tabBtnGen').innerHTML = t.tabBtnGen;
+      document.getElementById('tabBtnVer').innerHTML = t.tabBtnVer;
+      document.getElementById('genTitle').textContent = t.genTitle;
+      document.getElementById('genDesc').textContent = t.genDesc;
+      document.getElementById('genDropText').textContent = t.genDropText;
+      document.getElementById('genResultLabel').textContent = t.genResultLabel;
+      
+      document.getElementById('verTitle').textContent = t.verTitle;
+      document.getElementById('verDesc').textContent = t.verDesc;
+      document.getElementById('lblStep1').textContent = t.lblStep1;
+      if (!selectedVerFile) {
+        document.getElementById('verFileText').textContent = t.verFileTextDefault;
+      }
+      document.getElementById('lblStep2').textContent = t.lblStep2;
+      document.getElementById('manualTxidInput').placeholder = t.phTxid;
+      document.getElementById('lblStep3').textContent = t.lblStep3;
+      document.getElementById('refHashInput').placeholder = t.phHash;
+      document.getElementById('btnVerifyText').textContent = t.btnVerifyText;
+      document.getElementById('lblTxDetails').textContent = t.lblTxDetails;
+      applyInjectLang();
+    }
+
+    let verisignDatabase = [
+      {
+        hash: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        txid: "4a5e1f7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f",
+        description: "Contoh Dokumen Kosong / Perjanjian Kerjasama V1"
+      },
+      {
+        hash: "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+        txid: "9f8e7d6c5b4a3f2e1d0c9b8a7f6e5d4c3b2a1f0e9d8c7b6a5f4e3d2c1b0a9f8e",
+        description: "Sertifikat Aset Digital Nusachain"
+      }
+    ];
+
+    let API_BASE = 'https://explorer.nusacoin.org';
+
+
+    // ================== WALLET LOGIN & INJECT (OP_RETURN) ==================
+    // Fungsi kripto/alamat/transaksi di bawah diambil dari Nusa-Card.html (sign lokal + broadcast)
+    let NODE_API = 'https://api.nusacoin.org';
+    const DUST_SATS = 546;
+    const VS_PREFIX = 'VSIGN1:';
+    let liveWalletData = { pkey: null, address: null, balance: 0 };
+    let pendingUtxos = [];
+    const pendingSpent = new Set();
+  const NUSACOIN_PARAMS = {
+    bech32: 'nu',
+    pubKeyHash: 0x35, // Awalan 'N'
+    scriptHash: 0x4b, // Awalan 'X'
+    wif: 0x57         // Prefix WIF Nusacoin
+  };
+
+  const BECH32_CHARSET = 'qpzry9x8gf2tvdw0s3jn54khce6mua7l';
+  const ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+
+  function polymod(values) {
+    let chk = 1;
+    for (let p = 0; p < values.length; ++p) {
+      let top = chk >> 25;
+      chk = ((chk & 0x1ffffff) << 5) ^ values[p];
+      if ((top >> 0) & 1) chk ^= 0x3b6a57b2;
+      if ((top >> 1) & 1) chk ^= 0x26508e6d;
+      if ((top >> 2) & 1) chk ^= 0x1ea119fa;
+      if ((top >> 3) & 1) chk ^= 0x3d4233dd;
+      if ((top >> 4) & 1) chk ^= 0x2a1462b3;
+    }
+    return chk;
+  }
+
+  function hrpExpand(hrp) {
+    let ret = [];
+    for (let i = 0; i < hrp.length; ++i) ret.push(hrp.charCodeAt(i) >> 5);
+    ret.push(0);
+    for (let i = 0; i < hrp.length; ++i) ret.push(hrp.charCodeAt(i) & 31);
+    return ret;
+  }
+
+  function convertBits(data, frombits, tobits, pad = true) {
+    let acc = 0, bits = 0, ret = [], maxv = (1 << tobits) - 1;
+    for (let i = 0; i < data.length; ++i) {
+      let value = data[i];
+      if (value < 0 || value >> frombits !== 0) return null;
+      acc = (acc << frombits) | value;
+      bits += frombits;
+      while (bits >= tobits) {
+        bits -= tobits;
+        ret.push((acc >> bits) & maxv);
+      }
+    }
+    if (pad) {
+      if (bits > 0) ret.push((acc << (tobits - bits)) & maxv);
+    } else if (bits >= frombits || ((acc << (tobits - bits)) & maxv)) {
+      return null;
+    }
+    return ret;
+  }
+
+  function toBech32(hrp, version, program) {
+    let data = [version].concat(convertBits(program, 8, 5, true));
+    let checksumData = hrpExpand(hrp).concat(data).concat([0, 0, 0, 0, 0, 0]);
+    let mod = polymod(checksumData) ^ 1;
+    let ret = hrp + '1';
+    for (let p = 0; p < data.length; ++p) ret += BECH32_CHARSET.charAt(data[p]);
+    for (let p = 0; p < 6; ++p) ret += BECH32_CHARSET.charAt((mod >> (5 * (5 - p))) & 31);
+    return ret;
+  }
+
+  function toBase58(buffer) {
+    let digits = [0];
+    for (let i = 0; i < buffer.length; i++) {
+      for (let j = 0; j < digits.length; j++) digits[j] <<= 8;
+      digits[0] += buffer[i];
+      let carry = 0;
+      for (let j = 0; j < digits.length; ++j) {
+        digits[j] += carry;
+        carry = (digits[j] / 58) | 0;
+        digits[j] %= 58;
+      }
+      while (carry) {
+        digits.push(carry % 58);
+        carry = (carry / 58) | 0;
+      }
+    }
+    for (let i = 0; buffer[i] === 0 && i < buffer.length - 1; i++) digits.push(0);
+    return digits.reverse().map(d => ALPHABET[d]).join('');
+  }
+
+  function fromBase58(string) {
+    let bytes = [0];
+    for (let i = 0; i < string.length; i++) {
+      let c = string[i];
+      let value = ALPHABET.indexOf(c);
+      if (value === -1) throw new Error("Karakter Base58 tidak valid");
+      for (let j = 0; j < bytes.length; j++) bytes[j] *= 58;
+      bytes[0] += value;
+      let carry = 0;
+      for (let j = 0; j < bytes.length; ++j) {
+        bytes[j] += carry;
+        carry = bytes[j] >> 8;
+        bytes[j] &= 0xff;
+      }
+      while (carry) {
+        bytes.push(carry & 0xff);
+        carry >>= 8;
+      }
+    }
+    for (let i = 0; string[i] === '1' && i < string.length - 1; i++) bytes.push(0);
+    return new Uint8Array(bytes.reverse());
+  }
+
+  function toBase58Check(payload) {
+    const sha1 = CryptoJS.SHA256(CryptoJS.lib.WordArray.create(payload));
+    const sha2 = CryptoJS.SHA256(sha1);
+    
+    const checksum = sha2.words.slice(0, 1);
+    const checksumBytes = [
+      (checksum[0] >>> 24) & 0xff,
+      (checksum[0] >>> 16) & 0xff,
+      (checksum[0] >>> 8) & 0xff,
+      checksum[0] & 0xff
+    ];
+
+    const fullPayload = new Uint8Array(payload.length + 4);
+    fullPayload.set(payload);
+    fullPayload.set(checksumBytes, payload.length);
+
+    return toBase58(fullPayload);
+  }
+
+  function getAddressFromWif(wif, addrType = "bech32") {
+    try {
+      const decoded = fromBase58(wif);
+      const rawPrivKey = decoded.slice(1, 33);
+      
+      const ec = new elliptic.ec('secp256k1');
+      const keyPair = ec.keyFromPrivate(rawPrivKey);
+      const pubKeyHex = keyPair.getPublic(true, 'hex');
+      const pubKeyWordArray = CryptoJS.enc.Hex.parse(pubKeyHex);
+
+      const shaHash = CryptoJS.SHA256(pubKeyWordArray);
+      const ripemdHash = CryptoJS.RIPEMD160(shaHash);
+
+      const pubKeyHash = new Uint8Array(20);
+      for (let i = 0; i < 20; i++) {
+        pubKeyHash[i] = (ripemdHash.words[i >>> 2] >>> (24 - (i % 4) * 8)) & 0xff;
+      }
+
+      if (addrType === "p2pkh") {
+        const p2pkhPayload = new Uint8Array(21);
+        p2pkhPayload[0] = NUSACOIN_PARAMS.pubKeyHash;
+        p2pkhPayload.set(pubKeyHash, 1);
+        return toBase58Check(p2pkhPayload);
+      } else if (addrType === "p2sh") {
+        const p2shPayload = new Uint8Array(21);
+        p2shPayload[0] = NUSACOIN_PARAMS.scriptHash;
+        p2shPayload.set(pubKeyHash, 1);
+        return toBase58Check(p2shPayload);
+      } else {
+        return toBech32(NUSACOIN_PARAMS.bech32, 0, pubKeyHash);
+      }
+    } catch(err) {
+      console.error("Gagal mendapatkan alamat dari WIF:", err);
+      return wif;
+    }
+  }
+  function isValidWif(wif) {
+    try {
+      const d = fromBase58(wif);
+      if (d.length !== 37 && d.length !== 38) return false;
+      if (d[0] !== NUSACOIN_PARAMS.wif) return false;
+      const body = d.slice(0, d.length - 4);
+      const chk = d.slice(d.length - 4);
+      const h = CryptoJS.SHA256(CryptoJS.SHA256(CryptoJS.lib.WordArray.create(body)));
+      for (let i = 0; i < 4; i++) {
+        if (((h.words[0] >>> (24 - i * 8)) & 0xff) !== chk[i]) return false;
+      }
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function isAddressText(t) {
+    return t.startsWith(NUSACOIN_PARAMS.bech32 + "1") || (/^[1-9A-HJ-NP-Za-km-z]{26,35}$/.test(t) && !isValidWif(t));
+  }
+
+  // Teks hasil enkripsi CryptoJS (AES passphrase) selalu diawali "U2FsdGVkX1" (= "Salted__")
+  function isEncryptedText(t) {
+    return t.startsWith("ENC:") || t.startsWith("U2FsdGVkX1");
+  }
+  function numToLEHex(val, bytes) {
+    let hex = Number(val).toString(16);
+    if (hex.length % 2 !== 0) hex = '0' + hex;
+    while (hex.length < bytes * 2) hex = '0' + hex;
+    return hex.match(/../g).reverse().join('');
+  }
+
+  function numTo64BitLEHex(val) {
+    let hex = BigInt(val).toString(16);
+    while (hex.length < 16) hex = '0' + hex;
+    return hex.match(/../g).reverse().join('');
+  }
+
+  function varIntHex(n) {
+    if (n < 0xfd) return numToLEHex(n, 1);
+    if (n <= 0xffff) return 'fd' + numToLEHex(n, 2);
+    return 'fe' + numToLEHex(n, 4);
+  }
+
+  function bytesToHex(bytes) {
+    return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  function reverseHex(hex) { return hex.match(/../g).reverse().join(''); }
+
+  function sha256dHex(hex) {
+    return CryptoJS.SHA256(CryptoJS.SHA256(CryptoJS.enc.Hex.parse(hex))).toString();
+  }
+
+  function hash160Hex(hex) {
+    return CryptoJS.RIPEMD160(CryptoJS.SHA256(CryptoJS.enc.Hex.parse(hex))).toString();
+  }
+
+  // Alamat Nusacoin -> scriptPubKey (hex). Mendukung P2PKH (N...), P2SH (X...), Bech32 (nu1q...)
+  function addressToScriptHex(address) {
+    const addr = (address || '').trim();
+    if (!addr) throw new Error("Alamat kosong.");
+    const lower = addr.toLowerCase();
+
+    if (lower.startsWith(NUSACOIN_PARAMS.bech32 + '1')) {
+      if (addr !== lower && addr !== addr.toUpperCase()) throw new Error("Alamat bech32 tidak valid (huruf campuran).");
+      const pos = lower.lastIndexOf('1');
+      const hrp = lower.slice(0, pos);
+      if (hrp !== NUSACOIN_PARAMS.bech32) throw new Error("Prefix alamat bech32 bukan Nusacoin.");
+      const data = [];
+      for (const c of lower.slice(pos + 1)) {
+        const v = BECH32_CHARSET.indexOf(c);
+        if (v < 0) throw new Error("Karakter alamat bech32 tidak valid.");
+        data.push(v);
+      }
+      if (data.length < 7) throw new Error("Alamat bech32 terlalu pendek.");
+      if (polymod(hrpExpand(hrp).concat(data)) !== 1) throw new Error("Checksum alamat bech32 salah. Periksa kembali alamat tujuan.");
+      if (data[0] !== 0) throw new Error("Hanya SegWit v0 (nu1q...) yang didukung.");
+      const prog = convertBits(data.slice(1, -6), 5, 8, false);
+      if (!prog) throw new Error("Program alamat bech32 tidak valid.");
+      if (prog.length === 20) return '0014' + bytesToHex(prog);
+      if (prog.length === 32) return '0020' + bytesToHex(prog);
+      throw new Error("Panjang program alamat bech32 tidak valid.");
+    }
+
+    let raw;
+    try { raw = fromBase58(addr); } catch (e) { throw new Error("Alamat tidak valid (bukan Base58/Bech32)."); }
+    if (raw.length !== 25) throw new Error("Panjang alamat tidak valid.");
+    const payload = raw.slice(0, 21);
+    if (sha256dHex(bytesToHex(payload)).slice(0, 8) !== bytesToHex(raw.slice(21))) {
+      throw new Error("Checksum alamat salah. Periksa kembali alamat tujuan.");
+    }
+    const h = bytesToHex(raw.slice(1, 21));
+    if (payload[0] === NUSACOIN_PARAMS.pubKeyHash) return '76a914' + h + '88ac';
+    if (payload[0] === NUSACOIN_PARAMS.scriptHash) return 'a914' + h + '87';
+    throw new Error("Prefix alamat bukan alamat Nusacoin.");
+  }
+
+  // Susun + tanda tangani transaksi. Mendukung input P2PKH (legacy) & P2WPKH (SegWit, BIP143)
+  function buildSignedTransaction(utxos, outputs, privateKeyWif, ownScript) {
+    const decoded = fromBase58(privateKeyWif);
+    const ec = new elliptic.ec('secp256k1');
+    const keyPair = ec.keyFromPrivate(decoded.slice(1, 33));
+    const pubHex = keyPair.getPublic(true, 'hex');
+    const pkh = hash160Hex(pubHex);
+
+    const isSegwit = ownScript === '0014' + pkh;
+    const isLegacy = ownScript === '76a914' + pkh + '88ac';
+    if (!isSegwit && !isLegacy) {
+      throw new Error("Private key tidak cocok dengan alamat wallet, atau tipe alamat (P2SH) tidak bisa dibelanjakan dari kartu ini. Pilih format Bech32 atau P2PKH saat membuka wallet.");
+    }
+
+    const VERSION = '01000000', LOCKTIME = '00000000', SEQ = 'ffffffff', SIGHASH_ALL = '01000000';
+    const outsHex = outputs.map(o => numTo64BitLEHex(o.value) + varIntHex(o.script.length / 2) + o.script).join('');
+    const outsSer = varIntHex(outputs.length) + outsHex;
+    const ins = utxos.map(u => ({ prev: reverseHex(u.txid) + numToLEHex(u.vout, 4), value: u.value }));
+    const signDigest = (digestHex) => keyPair.sign(digestHex, { canonical: true }).toDER('hex') + '01';
+
+    let inputsSer = varIntHex(ins.length);
+    let witness = '';
+
+    if (isLegacy) {
+      ins.forEach((inp, i) => {
+        let pre = VERSION + varIntHex(ins.length);
+        ins.forEach((o, j) => {
+          pre += o.prev + (i === j ? varIntHex(ownScript.length / 2) + ownScript : '00') + SEQ;
+        });
+        pre += outsSer + LOCKTIME + SIGHASH_ALL;
+        const sig = signDigest(sha256dHex(pre));
+        const scriptSig = varIntHex(sig.length / 2) + sig + varIntHex(pubHex.length / 2) + pubHex;
+        inputsSer += inp.prev + varIntHex(scriptSig.length / 2) + scriptSig + SEQ;
+      });
+    } else {
+      const hashPrevouts = sha256dHex(ins.map(x => x.prev).join(''));
+      const hashSequence = sha256dHex(ins.map(() => SEQ).join(''));
+      const hashOutputs = sha256dHex(outsHex);
+      const scriptCode = '1976a914' + pkh + '88ac';
+      ins.forEach(inp => {
+        const pre = VERSION + hashPrevouts + hashSequence + inp.prev + scriptCode +
+                    numTo64BitLEHex(inp.value) + SEQ + hashOutputs + LOCKTIME + SIGHASH_ALL;
+        const sig = signDigest(sha256dHex(pre));
+        witness += '02' + varIntHex(sig.length / 2) + sig + varIntHex(pubHex.length / 2) + pubHex;
+        inputsSer += inp.prev + '00' + SEQ;
+      });
+    }
+
+    const legacySer = VERSION + inputsSer + outsSer + LOCKTIME;
+    const raw = isSegwit ? VERSION + '0001' + inputsSer + outsSer + witness + LOCKTIME : legacySer;
+    const txid = reverseHex(sha256dHex(legacySer));
+    return { raw, txid };
+  }
+  function normalizeUtxos(data, ownAddr) {
+    let arr = data;
+    if (data && !Array.isArray(data)) {
+      arr = data.result ?? data.utxos ?? data.unspent ?? data.unspents ?? data.data ?? data.unspent_outputs ?? null;
+      if (arr && !Array.isArray(arr)) arr = arr.utxos ?? arr.unspents ?? arr.unspent ?? null;
+    }
+    if (!Array.isArray(arr)) return null;
+    return arr.map(u => {
+      if (ownAddr && typeof u.address === 'string' && u.address !== ownAddr) return { txid: null };
+      const txid = u.txid || u.tx_hash || u.hash || u.txHash;
+      const vout = [u.vout, u.n, u.tx_output_n, u.tx_pos, u.index, u.outputIndex].find(v => v !== undefined);
+      let value;
+      if (u.satoshis !== undefined) value = Number(u.satoshis);
+      else if (u.amount !== undefined) value = Math.round(Number(u.amount) * 1e8);
+      else if (u.value !== undefined) value = Number.isInteger(Number(u.value)) ? Number(u.value) : Math.round(Number(u.value) * 1e8);
+      let confirmed = true;
+      if (u.confirmations !== undefined) confirmed = Number(u.confirmations) > 0;
+      else if (u.confirmed !== undefined) confirmed = !!u.confirmed;
+      else if (u.status && u.status.confirmed !== undefined) confirmed = !!u.status.confirmed;
+      return { txid, vout: Number(vout), value, confirmed };
+    }).filter(u => typeof u.txid === 'string' && /^[0-9a-fA-F]{64}$/.test(u.txid) &&
+                   Number.isInteger(u.vout) && Number.isFinite(u.value) && u.value > 0);
+  }
+
+  // Total UTXO terkonfirmasi harus sama dengan saldo yang dibaca explorer, supaya tidak salah pakai data
+  function utxoMatchesBalance(list) {
+    const bal = liveWalletData.balance;
+    if (!(bal >= 0)) return true;
+    const total = list.filter(u => u.confirmed !== false).reduce((s, u) => s + u.value, 0) / 1e8;
+    return Math.abs(total - bal) <= Math.max(0.00001, bal * 0.001);
+  }
+
+  // Hitung UTXO dari explorer (Iquidus): ambil transaksi alamat, lalu keluaran milik alamat yang belum dibelanjakan
+  async function fetchUtxosFromExplorer(addr) {
+    let base = API_BASE;
+    if (base.endsWith('/')) base = base.slice(0, -1);
+    if (base.endsWith('/api')) base = base.replace(/\/api$/, '');
+
+    const listRes = await fetch(`${base}/ext/getaddresstxs/${addr}/0/200`);
+    if (!listRes.ok) throw new Error("explorer: daftar transaksi gagal (HTTP " + listRes.status + ")");
+    const raw = await listRes.json();
+    const arr = Array.isArray(raw) ? raw : (raw.data || raw.records || []);
+    const txids = [...new Set(arr.map(i => i.txid || (typeof i === 'string' ? i : null)).filter(Boolean))];
+    if (!txids.length) return [];
+
+    const decoded = await Promise.all(txids.map(async txid => {
+      const r = await fetch(`${base}/api/getrawtransaction?txid=${txid}&decrypt=1`);
+      if (!r.ok) throw new Error("explorer: getrawtransaction gagal (HTTP " + r.status + ")");
+      const t = await r.text();
+      let j; try { j = JSON.parse(t); } catch (e) { throw new Error("explorer: respons getrawtransaction bukan JSON"); }
+      if (!j || !Array.isArray(j.vout)) throw new Error("explorer: detail transaksi tidak lengkap");
+      return j;
+    }));
+
+    const spent = new Set();
+    decoded.forEach(t => (t.vin || []).forEach(v => { if (v.txid !== undefined) spent.add(v.txid + ':' + v.vout); }));
+
+    const out = [];
+    decoded.forEach(t => (t.vout || []).forEach(o => {
+      const spk = o.scriptPubKey || {};
+      const addrs = spk.addresses || (spk.address ? [spk.address] : []);
+      if (addrs.includes(addr) && !spent.has(t.txid + ':' + o.n)) {
+        out.push({ txid: t.txid, vout: o.n, value: Math.round(Number(o.value) * 1e8), confirmed: true });
+      }
+    }));
+    return out.filter(u => u.value > 0);
+  }
+  const CONFLICT_RE = /conflict|missing-?inputs|missingorspent|already spent|double.?spend|txn-mempool/i;
+
+  // --- Broadcast via POST /broadcast (parameter: raw) ---
+  async function broadcastRawTx(apiBase, rawHex, expectedTxid) {
+    const url = `${apiBase}/broadcast`;
+    const enc = encodeURIComponent(rawHex);
+    const attempts = [
+      ['form', () => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'raw=' + enc })],
+      ['json', () => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ raw: rawHex }) })],
+      ['multipart', () => { const fd = new FormData(); fd.append('raw', rawHex); return fetch(url, { method: 'POST', body: fd }); }],
+      ['query-post', () => fetch(`${url}?raw=${enc}`, { method: 'POST' })],
+      ['query-get', () => fetch(`${url}?raw=${enc}`)]
+    ];
+    // Error yang menandakan server tidak membaca parameter (format request salah), bukan penolakan node
+    const formatErr = /expected type|got null|got undefined|param|argument|no raw/i;
+    const notes = [];
+    for (const [name, attempt] of attempts) {
+      let res;
+      try { res = await attempt(); } catch (e) { notes.push(name + ': ' + e.message); continue; }
+      const text = await res.text();
+      let json = null;
+      try { json = JSON.parse(text); } catch (e) {}
+      if (json && typeof json === 'object' && ('result' in json || 'error' in json)) {
+        if (json.error) {
+          const msg = typeof json.error === 'object' ? (json.error.message || JSON.stringify(json.error)) : String(json.error);
+          if (formatErr.test(msg)) { notes.push(name + ': ' + msg); continue; }
+          // TX yang sama sudah ada di mempool/blok = sukses (bukan konflik)
+          if (expectedTxid && !CONFLICT_RE.test(msg) && /already|known|duplicate/i.test(msg)) return expectedTxid;
+          const err = new Error(msg);
+          err.conflict = CONFLICT_RE.test(msg);
+          throw err;
+        }
+        if (json.result) return String(json.result);
+      }
+      notes.push(`${name}: HTTP ${res.status} ${text.slice(0, 100)}`);
+    }
+    const cors = notes.some(n => /failed to fetch|networkerror|load failed/i.test(n))
+      ? "\nKemungkinan diblokir CORS oleh browser: centang 'Hanya tanda tangani', lalu tempel raw TX ke halaman /broadcast di api.nusacoin.org."
+      : "";
+    const finalErr = new Error("Broadcast gagal.\n- " + notes.join("\n- ") + cors);
+    finalErr.conflict = notes.some(n => CONFLICT_RE.test(n));
+    throw finalErr;
+  }
+
+    const tw = {
+      id: { tabInj: 'Wallet & Inject', vrScan: 'Pencarian tanpa TXID: alamat penerbit (opsional, pisahkan koma) & jumlah blok terakhir yang dipindai', wlTitle: 'Login Wallet Nusacoin', wlDesc: 'Masuk dengan Private Key WIF atau teks terenkripsi (ENC + PIN). Kunci hanya diproses di browser ini dan tidak dikirim ke server mana pun.', wlKey: 'Private Key WIF / Teks ENC / Alamat (baca-saja)', wlPin: 'PIN (jika terenkripsi)', wlType: 'Tipe Alamat', wlBtn: 'Login Wallet', waTitle: 'Wallet Aktif', waOut: 'Keluar', waRefresh: 'Refresh Saldo', inTitle: 'Inject Hash ke Blockchain', inDesc: 'Hash SHA-256 dokumen ditulis ke blockchain Nusacoin lewat output OP_RETURN. Transaksi ini permanen dan memerlukan fee jaringan.', inWarn: 'Data di blockchain tidak bisa dihapus atau diubah. Pastikan file dan hash sudah benar sebelum inject.', inFile: '1. Pilih File (hash terisi otomatis)', inHash: '2. Hash SHA-256', inDescLbl: 'Keterangan (disimpan lokal untuk pencocokan)', inFee: 'Fee (NUX)', inBtn: 'Inject ke Blockchain' },
+      en: { tabInj: 'Wallet & Inject', vrScan: 'Search without TXID: issuer addresses (optional, comma-separated) & number of latest blocks to scan', wlTitle: 'Nusacoin Wallet Login', wlDesc: 'Sign in with a WIF private key or encrypted text (ENC + PIN). The key is processed only in this browser and is never sent to any server.', wlKey: 'WIF Private Key / ENC Text / Address (read-only)', wlPin: 'PIN (if encrypted)', wlType: 'Address Type', wlBtn: 'Login Wallet', waTitle: 'Active Wallet', waOut: 'Logout', waRefresh: 'Refresh Balance', inTitle: 'Inject Hash to Blockchain', inDesc: 'The document SHA-256 hash is written to the Nusacoin blockchain via an OP_RETURN output. This transaction is permanent and requires a network fee.', inWarn: 'Blockchain data cannot be deleted or changed. Make sure the file and hash are correct before injecting.', inFile: '1. Choose File (hash auto-filled)', inHash: '2. SHA-256 Hash', inDescLbl: 'Description (stored locally for matching)', inFee: 'Fee (NUX)', inBtn: 'Inject to Blockchain' }
+    };
+    function applyInjectLang() {
+      document.querySelectorAll('[data-i]').forEach(el => { el.textContent = tw[currentLang][el.dataset.i]; });
+    }
+
+    function setInjectHash(hash, name) {
+      document.getElementById('injHash').value = hash;
+      if (name) document.getElementById('injFileText').textContent = 'File: ' + name;
+    }
+    async function handleInjFile(files) {
+      if (!files || !files.length) return;
+      try { setInjectHash(await calculateSHA256(files[0]), files[0].name); } catch (e) { alert(translations[currentLang].msgGenFail); }
+    }
+
+    function walletLogin() {
+      let key = document.getElementById('wKey').value.trim();
+      const pin = document.getElementById('wPin').value.trim();
+      const type = document.getElementById('wType').value;
+      if (!key) { alert('Masukkan Private Key WIF, teks ENC, atau alamat Nusacoin.'); return; }
+      if (isEncryptedText(key)) {
+        if (!pin) { alert('PIN dibutuhkan untuk mendekripsi kunci ini.'); return; }
+        try { key = CryptoJS.AES.decrypt(key.replace(/^ENC:/, ''), pin).toString(CryptoJS.enc.Utf8).trim(); } catch (e) { key = ''; }
+        if (!key || (!isAddressText(key) && !isValidWif(key))) { alert('Gagal mendekripsi: PIN salah atau data tidak valid.'); return; }
+      } else if (!isAddressText(key) && !isValidWif(key)) {
+        alert('Private Key WIF tidak valid (prefix 0x' + NUSACOIN_PARAMS.wif.toString(16) + ' + checksum).'); return;
+      }
+      if (isAddressText(key)) { liveWalletData.pkey = null; liveWalletData.address = key; }
+      else { liveWalletData.pkey = key; liveWalletData.address = getAddressFromWif(key, type); }
+      document.getElementById('wKey').value = ''; document.getElementById('wPin').value = '';
+      document.getElementById('walletLogin').style.display = 'none';
+      document.getElementById('walletActive').style.display = 'block';
+      document.getElementById('wAddr').textContent = liveWalletData.address + (liveWalletData.pkey ? '' : '  (baca-saja)');
+      refreshBalance();
+    }
+    function walletLogout() {
+      liveWalletData = { pkey: null, address: null, balance: 0 };
+      pendingUtxos = []; pendingSpent.clear();
+      document.getElementById('walletActive').style.display = 'none';
+      document.getElementById('walletLogin').style.display = 'block';
+      document.getElementById('injResult').style.display = 'none';
+    }
+    async function refreshBalance() {
+      const el = document.getElementById('wBal');
+      el.textContent = '...';
+      try {
+        const res = NET.electrs ? await fetch(`${NET.electrs}/address/${liveWalletData.address}`) : await fetch(`${API_BASE}/ext/getbalance/${liveWalletData.address}`);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        let n; if (NET.electrs) { const cs = (await res.json()).chain_stats; n = (cs.funded_txo_sum - cs.spent_txo_sum) / 1e8; } else n = parseFloat(await res.text());
+        liveWalletData.balance = isNaN(n) ? 0 : n;
+        el.textContent = liveWalletData.balance + ' ' + NET.unit;
+      } catch (e) { el.textContent = 'Offline / gagal memuat saldo'; }
+    }
+
+    async function fetchUtxos(address) {
+      const enc = encodeURIComponent(address), notes = [];
+      const sources = ['utxos', 'unspent', 'utxo', 'getutxo'].map(p => [p, async () => {
+        const r = await fetch(`${NODE_API}/${p}/${enc}`); if (!r.ok) throw new Error('HTTP ' + r.status);
+        return normalizeUtxos(await r.json(), address);
+      }]);
+      if (NET.electrs) sources.unshift(['electrs', async () => { const r = await fetch(`${NET.electrs}/address/${enc}/utxo`); if (!r.ok) throw new Error('HTTP ' + r.status); return normalizeUtxos(await r.json(), address); }]); else sources.push(['explorer', () => fetchUtxosFromExplorer(address)]);
+      for (const [name, fn] of sources) {
+        try {
+          const list = await fn();
+          if (!list) { notes.push(name + ': format tidak dikenali'); continue; }
+          if (!utxoMatchesBalance(list)) { notes.push(name + ': total tidak cocok dengan saldo'); continue; }
+          return list;
+        } catch (e) { notes.push(name + ': ' + e.message); }
+      }
+      throw new Error('Tidak ada sumber UTXO yang valid.\n- ' + notes.join('\n- '));
+    }
+
+    async function injectData() {
+      const btn = document.getElementById('btnInject'), box = document.getElementById('injResult');
+      const idle = btn.innerHTML;
+      const hash = document.getElementById('injHash').value.trim().toLowerCase();
+      const note = document.getElementById('injNote').value.trim();
+      const feeNUX = parseFloat(document.getElementById('injFee').value);
+      if (!liveWalletData.pkey && !liveWalletData.ext) { alert('Wallet ini mode baca-saja. Login dengan Private Key WIF untuk inject.'); return; }
+      if (!/^[0-9a-f]{64}$/.test(hash)) { alert('Hash SHA-256 harus 64 karakter hex. Pilih file atau tempel hash yang benar.'); return; }
+      if (isNaN(feeNUX) || feeNUX <= 0) { alert('Fee tidak valid.'); return; }
+      const feeSats = Math.round(feeNUX * 1e8);
+
+      btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Memproses...';
+      box.className = 'status-card'; box.style.display = 'none';
+      try {
+        const ownScript = addressToScriptHex(liveWalletData.address);
+        const data = Array.from(new TextEncoder().encode(VS_PREFIX + hash)).map(b => b.toString(16).padStart(2, '0')).join('');
+        const opScript = '6a' + numToLEHex(data.length / 2, 1) + data; // OP_RETURN <71 byte>
+        let confirmed = false, raw, txid, sentTxid, selected, change;
+
+        if (liveWalletData.ext && liveWalletData.extKind === 'nusa') {
+          sentTxid = await NXsendData(data);   // Nusa Wallet: sendData (konfirmasi muncul di jendela ekstensi)
+        } else {
+        for (let attempt = 0; attempt < 3; attempt++) {
+          let utxos = (await fetchUtxos(liveWalletData.address)).filter(u => !pendingSpent.has(u.txid + ':' + u.vout));
+          pendingUtxos.filter(p => p.address === liveWalletData.address && !pendingSpent.has(p.txid + ':' + p.vout) && !utxos.some(u => u.txid === p.txid && u.vout === p.vout)).forEach(p => utxos.push({ txid: p.txid, vout: p.vout, value: p.value, confirmed: false }));
+          utxos.sort((a, b) => ((a.confirmed === false) - (b.confirmed === false)) || (b.value - a.value));
+          selected = []; let acc = 0;
+          for (const u of utxos) { selected.push(u); acc += u.value; if (acc >= feeSats) break; }
+          if (acc < feeSats) throw new Error('Saldo tersedia tidak cukup untuk fee ' + feeNUX + ' NUX.');
+
+          const outputs = [{ value: 0, script: opScript }];
+          change = acc - feeSats;
+          let realFee = feeSats;
+          if (change >= DUST_SATS) outputs.push({ value: change, script: ownScript }); else { realFee += change; change = 0; }
+          ({ raw, txid } = await NXsign(selected, outputs, liveWalletData.pkey, ownScript));
+
+          if (!confirmed) {
+            if (!confirm(`Inject hash ke blockchain Nusacoin?\n\nHash: ${hash}\nFee: ${realFee / 1e8} NUX\n\nTransaksi tidak bisa dibatalkan.`)) { box.className = 'status-card invalid'; box.innerHTML = 'Dibatalkan. Tidak ada yang dikirim.'; return; }
+            confirmed = true;
+          }
+          try { sentTxid = await broadcastAny(raw, txid); break; }
+          catch (e) {
+            if (e.conflict && attempt < 2) { selected.forEach(u => pendingSpent.add(u.txid + ':' + u.vout)); continue; }
+            throw e;
+          }
+        }
+        selected.forEach(u => pendingSpent.add(u.txid + ':' + u.vout));
+        pendingUtxos = pendingUtxos.filter(p => !pendingSpent.has(p.txid + ':' + p.vout));
+        if (change > 0) pendingUtxos.push({ address: liveWalletData.address, txid, vout: 1, value: change });
+        }
+        verisignDatabase.push({ hash, txid: sentTxid, description: note || 'Inject via Verisign' });
+
+        box.className = 'status-card valid';
+        box.innerHTML = `<div class="status-title"><i class="fa-solid fa-circle-check" style="color: var(--nux-green)"></i> <span style="color: var(--nux-green)">Berhasil di-inject ke blockchain!</span></div>
+          <strong>TXID:</strong><div class="hash-display">${sentTxid}</div>
+          <div style="margin-top:.75rem; display:flex; gap:.5rem; flex-wrap:wrap">
+            <a class="btn secondary" style="width:auto; text-decoration:none" target="_blank" rel="noopener" href="${NET.txUrl(sentTxid)}"><i class="fa-solid fa-arrow-up-right-from-square"></i> Explorer</a>
+            <button class="btn secondary" style="width:auto" onclick="useForVerify('${sentTxid}','${hash}')"><i class="fa-solid fa-shield-halved"></i> Verifikasi sekarang</button>
+          </div>`;
+        setTimeout(refreshBalance, 3000);
+      } catch (e) {
+        box.className = 'status-card invalid';
+        box.textContent = '❌ Gagal inject: ' + e.message;
+      } finally {
+        btn.disabled = false; btn.innerHTML = idle; box.style.display = 'block';
+      }
+    }
+    function useForVerify(txid, hash) {
+      document.getElementById('manualTxidInput').value = txid;
+      document.getElementById('refHashInput').value = hash;
+      switchTab('verifier');
+    }
+
+var NX = {};
+NX.h2b = function(h){ var o = new Uint8Array(h.length / 2); for(var i = 0; i < o.length; i++) o[i] = parseInt(h.substr(i * 2, 2), 16); return o; };
+
+NX.st = function(){ return liveWalletData; };
+NX.en = function(){ return currentLang === 'en'; };
+NX.T = { wait:['Menunggu persetujuan di extension wallet...','Waiting for approval in the wallet extension...'],
+  nop:['Ekstensi wallet (Nusa Wallet / NUX Connect) tidak terdeteksi. Pasang/aktifkan ekstensi lalu muat ulang halaman ini.','Wallet extension (Nusa Wallet / NUX Connect) not detected. Install/enable it, then reload this page.'],
+  noaddr:['Ekstensi tidak mengembalikan alamat.','The extension did not return an address.'],
+  rej:['Koneksi ditolak di ekstensi.','Connection rejected in the extension.'],
+  login:['Hubungkan Nusa Wallet atau login dengan Private Key WIF dulu.','Connect Nusa Wallet or log in with a WIF private key first.'],
+  badsign:['Ekstensi tidak mengembalikan transaksi bertanda tangan.','The extension did not return a signed transaction.'],
+  net:['NUX Connect sedang di jaringan {n}. Halaman ini di {m}. Ganti jaringan di popup extension atau tombol Mainnet/Testnet halaman, lalu coba lagi.','NUX Connect is on {n}. This page is on {m}. Switch network in the extension popup or the Mainnet/Testnet button on this page, then try again.'],
+  badpsbt:['PSBT dari NUX Connect tidak valid atau berbeda dari yang diminta. Transaksi dibatalkan.','The PSBT from NUX Connect is invalid or differs from the request. Transaction cancelled.'],
+  segwit:['NUX Connect hanya memakai alamat Bech32 (nu1q...).','NUX Connect only uses Bech32 (nu1q...) addresses.'],
+  nosign:['Nusa Wallet tidak mendukung penandatanganan transaksi kustom (signTransaction). Untuk aksi ini gunakan ekstensi NUX Connect atau login dengan Private Key WIF.','Nusa Wallet does not support custom transaction signing (signTransaction). For this action use the NUX Connect extension or log in with a WIF private key.'],
+  nusaNet:['Nusa Wallet hanya mendukung Mainnet. Ganti halaman ke Mainnet, atau gunakan NUX Connect / Private Key WIF untuk Testnet.','Nusa Wallet only supports Mainnet. Switch this page to Mainnet, or use NUX Connect / a WIF private key for Testnet.'],
+  feeNote:['Nusa Wallet: persetujuan, fee, dan pemilihan UTXO (hanya yang sudah terkonfirmasi) diatur oleh ekstensi. Isian fee di halaman ini tidak dipakai.','Nusa Wallet: approval, fee and UTXO selection (confirmed UTXOs only) are handled by the extension. The fee field on this page is not used.'] };
+NX.t = function(k){ return NX.T[k][NX.en() ? 1 : 0]; };
+// Nux Connect (window.nux, isNuxConnect) selalu didahulukan; window.nusa hanya dipakai jika Nux Connect tidak ada.
+NX.isNux = function(p){ return !!p && (p.isNuxConnect === true || (typeof p.request === 'function' && typeof p.connect !== 'function')); };
+NX.p = function(){ var n = window.nux; if(NX.isNux(n)) return n; return window.nusa || n || null; };
+// Jenis provider: 'nusa' = punya connect()/signTransaction() (Nusa Wallet); 'nux' = gaya EIP-1193 request() (NUX Connect).
+NX.kind = function(p){ if(!p) return null; if(NX.isNux(p)) return 'nux'; if(typeof p.connect === 'function') return 'nusa'; if(typeof p.request === 'function') return 'nux'; return null; };
+NX.nm = function(){ return NX.st().extKind === 'nux' ? 'NUX Connect' : 'Nusa Wallet'; };
+NX.b64 = function(bytes){ var s = ''; for(var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]); return btoa(s); };
+NX.unb64 = function(b){ var s = atob(b), a = new Uint8Array(s.length); for(var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; };
+NX.kv = function(k, v){ return varIntHex(k.length / 2) + k + varIntHex(v.length / 2) + v; };
+// PSBT v0 minimal: tx belum bertanda tangan + witness_utxo tiap input (semua input milik alamat wallet, P2WPKH).
+NX.buildPsbt = function(utxos, outputs, ownScript){
+  var SEQ = 'ffffffff';
+  var inSer = varIntHex(utxos.length) + utxos.map(function(u){ return reverseHex(u.txid) + numToLEHex(u.vout, 4) + '00' + SEQ; }).join('');
+  var outsSer = varIntHex(outputs.length) + outputs.map(function(o){ return numTo64BitLEHex(o.value) + varIntHex(o.script.length / 2) + o.script; }).join('');
+  var unsigned = '01000000' + inSer + outsSer + '00000000';
+  var hex = '70736274ff' + NX.kv('00', unsigned) + '00';
+  utxos.forEach(function(u){ hex += NX.kv('01', numTo64BitLEHex(u.value) + varIntHex(ownScript.length / 2) + ownScript) + '00'; });
+  outputs.forEach(function(){ hex += '00'; });
+  return { b64: NX.b64(NX.h2b(hex)), unsigned: unsigned, inSer: inSer, outsSer: outsSer };
+};
+NX.readMaps = function(bytes, nIn){
+  var pos = 0;
+  function rv(){ var f = bytes[pos++]; if(f < 0xfd) return f;
+    if(f === 0xfd){ var v = bytes[pos] | (bytes[pos + 1] << 8); pos += 2; return v; }
+    var w = ((bytes[pos]) | (bytes[pos + 1] << 8) | (bytes[pos + 2] << 16) | (bytes[pos + 3] << 24)) >>> 0; pos += 4; return w; }
+  if(bytesToHex(bytes.slice(0, 5)) !== '70736274ff') throw new Error(NX.t('badpsbt'));
+  pos = 5;
+  function map(){ var m = []; while(pos < bytes.length){ var kl = rv(); if(kl === 0) break;
+    var key = bytesToHex(bytes.slice(pos, pos + kl)); pos += kl; var vl = rv();
+    var val = bytesToHex(bytes.slice(pos, pos + vl)); pos += vl; m.push({ key: key, val: val }); } return m; }
+  var g = map(), ins = []; for(var i = 0; i < nIn; i++) ins.push(map());
+  return { g: g, ins: ins };
+};
+// Ambil tanda tangan dari PSBT yang dikembalikan extension, susun transaksi SegWit final -> { raw, txid }.
+NX.finalizePsbt = function(b64, built, nIn, ownScript){
+  var m = NX.readMaps(NX.unb64(b64), nIn);
+  var ut = m.g.filter(function(e){ return e.key === '00'; })[0];
+  if(!ut || ut.val !== built.unsigned) throw new Error(NX.t('badpsbt'));   // extension tidak boleh mengubah transaksi
+  var witness = '';
+  for(var i = 0; i < nIn; i++){
+    var mp = m.ins[i];
+    var fin = mp.filter(function(e){ return e.key === '08'; })[0];
+    if(fin){ witness += fin.val; continue; }
+    var ps = mp.filter(function(e){ return e.key.length === 68 && e.key.slice(0, 2) === '02'; })[0];
+    if(!ps) throw new Error(NX.t('badpsbt'));
+    var pub = ps.key.slice(2), sig = ps.val;
+    if('0014' + hash160Hex(pub) !== ownScript) throw new Error(NX.t('badpsbt'));
+    witness += '02' + varIntHex(sig.length / 2) + sig + varIntHex(pub.length / 2) + pub;
+  }
+  return { raw: '01000000' + '0001' + built.inSer + built.outsSer + witness + '00000000', txid: reverseHex(sha256dHex(built.unsigned)) };
+};
+// Nusa Wallet 0.1.0 tidak punya signTransaction; data OP_RETURN dikirim lewat sendData (ekstensi memilih UTXO, memasang fee, menandatangani dan menyiarkan sendiri).
+async function NXsendData(dataHex){
+  var p = NX.p(); if(!p) throw new Error(NX.t('nop'));
+  if(NET.id !== 'mainnet') throw new Error(NX.t('nusaNet'));
+  if(typeof p.sendData !== 'function') throw new Error(NX.t('nosign'));
+  var r = await p.sendData({ data: dataHex, encoding: 'hex' });     // -> { txid }
+  var txid = r && (r.txid || r);
+  if(typeof txid !== 'string' || !/^[0-9a-fA-F]{64}$/.test(txid)) throw new Error(NX.t('badsign'));
+  return txid.toLowerCase();
+}
+async function NXsignNux(p, utxos, outputs, ownScript){
+  if(!/^0014[0-9a-f]{40}$/.test(ownScript)) throw new Error(NX.t('segwit'));
+  var built = NX.buildPsbt(utxos, outputs, ownScript);
+  var signed = await p.request({ method: 'nux_signPsbt', params: [built.b64] });
+  if(typeof signed !== 'string' || !signed) throw new Error(NX.t('badsign'));
+  return NX.finalizePsbt(signed, built, utxos.length, ownScript);
+}   // extension v0.1.0 memasang window.nux (alias window.nusa)
+NX.wait = function(ms){ return new Promise(function(res){
+  var p = NX.p(); if(p) return res(p);
+  var done = function(){ clearTimeout(t); window.removeEventListener('nux#initialized', done); window.removeEventListener('nusa#initialized', done); res(NX.p()); };
+  var t = setTimeout(done, ms || 1500);
+  window.addEventListener('nux#initialized', done); window.addEventListener('nusa#initialized', done); }); };
+NX.msg = function(t, bad){ var e = document.getElementById('msgExt'); if(!e) return; e.textContent = t || '';
+  e.style.cssText = t ? ('margin-top:8px;padding:8px 10px;border:1px solid ' + (bad ? '#c62828' : 'currentColor') + ';border-radius:8px;white-space:pre-wrap;word-break:break-word;font-size:.9em;' + (bad ? 'color:#c62828;' : '')) : ''; };
+async function walletConnectExt(){
+  var b = document.getElementById('btnExt'); if(b) b.disabled = true; NX.msg(NX.t('wait'));
+  try{
+    var p = await NX.wait(); if(!p) throw new Error(NX.t('nop'));
+    var kind = NX.kind(p), r;
+    if(kind === 'nux'){                                // NUX Connect (EIP-1193): window.nux.request(...)
+      var net = await p.request({ method: 'nux_getNetwork' });
+      if(net !== NET.id) throw new Error(NX.t('net').replace('{n}', String(net)).replace('{m}', NET.id));
+      var acc = await p.request({ method: 'nux_requestAccounts' });
+      r = { address: Array.isArray(acc) ? acc[0] : (acc && acc.address) };
+    } else if(kind === 'nusa'){
+      if(NET.id !== 'mainnet') throw new Error(NX.t('nusaNet'));
+      r = await p.connect();                           // window.nusa.connect() -> { address, publicKey }
+    } else throw new Error(NX.t('nop'));
+    if(!r || !r.address) throw new Error(NX.t('noaddr'));
+    try { addressToScriptHex(r.address); } catch(x){ throw new Error(NX.t('net').replace('{n}', '?').replace('{m}', NET.id)); }
+    var s = NX.st(); s.pkey = null; s.address = r.address; s.ext = true; s.extKind = kind;
+    document.getElementById('walletLogin').style.display = 'none'; document.getElementById('walletActive').style.display = 'block';
+    document.getElementById('wAddr').textContent = r.address + '  (' + NX.nm() + ')';
+    NX.msg(kind === 'nusa' ? NX.t('feeNote') : '');
+    if(typeof refreshBalance === 'function') refreshBalance();
+    if(NX.after) NX.after();
+  }catch(e){ NX.msg(e && e.code === 4001 ? NX.t('rej') : ((e && e.message) || String(e)), true); }
+  finally{ if(b) b.disabled = false; }
+}
+// Tanda tangani transaksi lewat ekstensi (kunci privat tidak pernah keluar dari ekstensi).
+// Mode kunci WIF tetap memakai penandatanganan lokal seperti semula.
+async function NXsign(utxos, outputs, pkey, ownScript){
+  if(pkey) return buildSignedTransaction(utxos, outputs, pkey, ownScript);
+  if(!NX.st().ext) throw new Error(NX.t('login'));
+  var p = NX.p(); if(!p) throw new Error(NX.t('nop'));
+  if(NX.st().extKind === 'nux') return NXsignNux(p, utxos, outputs, ownScript);
+  if(typeof p.signTransaction !== 'function') throw new Error(NX.t('nosign'));
+  var r = await p.signTransaction({
+    inputs: utxos.map(function(u){ return { txid:u.txid, vout:u.vout }; }),
+    outputs: outputs.map(function(o){ return { script:o.script, value:Number(o.value) }; }) });
+  if(!r || !r.raw || !r.txid) throw new Error(NX.t('badsign'));
+  return { raw:r.raw, txid:r.txid };
+}
+(function(){ var lo = walletLogout; walletLogout = function(){
+  try{ var p = NX.p(); if(p && NX.st().ext && typeof p.disconnect === 'function') p.disconnect().catch(function(){}); }catch(e){}
+  return lo.apply(this, arguments); }; })();
+
+// ================== JARINGAN: MAINNET / TESTNET ==================
+const NETS = {
+  mainnet: { id: 'mainnet', unit: 'NUX',  hrp: 'nu', pkh: 0x35, sh: 0x4b, wif: 0x57, explorer: 'https://explorer.nusacoin.org', node: 'https://api.nusacoin.org', electrs: null,
+             txUrl: id => 'https://explorer.nusacoin.org/tx/' + id },
+  testnet: { id: 'testnet', unit: 'tNUX', hrp: 'tn', pkh: 0x6f, sh: 0xc4, wif: 0xef, explorer: 'https://apitest.taobot.org', node: 'https://apitest.taobot.org', electrs: 'https://apinuxtest.taobot.org',
+             txUrl: id => 'https://apinuxtest.taobot.org/tx/' + id }
+};
+let NET = NETS.mainnet;
+const DBS = { mainnet: verisignDatabase, testnet: [] };
+const SHEET_URL = "https://script.google.com/macros/s/AKfycbzNsq05CHIwKqGtkDOuyDoy0Emi9V6--mSNHshw65Fp4XwYq5KiNU4f6Q6r6pMLC60E/exec";
+Object.assign(tw.id, { extBtn: 'Hubungkan Wallet Extension (Nusa Wallet / NUX Connect)', extOr: 'atau login manual dengan kunci:', dbSaveQ: 'Simpan dokumen ini ke Spreadsheet agar tidak perlu input TXID di kemudian hari?', dbDesc: 'Keterangan Dokumen', dbSave: 'Konfirmasi & Simpan ke Spreadsheet', dbHead: 'Database Terekam Verisign (Testnet)' });
+Object.assign(tw.en, { extBtn: 'Connect Wallet Extension (Nusa Wallet / NUX Connect)', extOr: 'or log in manually with a key:', dbSaveQ: 'Save this document to the Spreadsheet so the TXID is not needed later?', dbDesc: 'Document Description', dbSave: 'Confirm & Save to Spreadsheet', dbHead: 'Recorded Verisign Database (Testnet)' });
+
+async function readTxVouts(txid) {
+  if (NET.electrs) {
+    try { const r = await fetch(`${NET.electrs}/tx/${txid}`); if (r.ok) { const j = await r.json(); if (j && Array.isArray(j.vout)) return { vout: j.vout.map(o => ({ scriptPubKey: { hex: o.scriptpubkey } })) }; } } catch (e) {}
+    try { const r = await fetch(`${NET.node}/transaction/${txid}`); if (r.ok) { const j = (await r.json()).result; if (j && Array.isArray(j.vout)) return j; } } catch (e) {}
+    return null;
+  }
+  const r = await fetch(`${API_BASE}/api/getrawtransaction?txid=${txid}&decrypt=1`); if (!r.ok) return null;
+  const j = JSON.parse(await r.text()); return j && Array.isArray(j.vout) ? j : null;
+}
+async function broadcastAny(raw, txid) {
+  if (!NET.electrs) return broadcastRawTx(NODE_API, raw, txid);
+  try {
+    const r = await fetch(`${NET.electrs}/tx`, { method: 'POST', body: raw }); const t = (await r.text()).trim();
+    if (r.ok && /^[0-9a-f]{64}$/i.test(t)) return t;
+    if (CONFLICT_RE.test(t)) { const err = new Error(t); err.conflict = true; throw err; }
+  } catch (e) { if (e.conflict) throw e; }
+  return broadcastRawTx(NODE_API, raw, txid);
+}
+const L2 = (a, b) => currentLang === 'id' ? a : b;
+async function loadDatabaseFromSpreadsheet() {
+  try {
+    const data = await (await fetch(SHEET_URL)).json();
+    if (Array.isArray(data)) { DBS.testnet.length = 0; data.forEach(x => DBS.testnet.push({ hash: String(x.hash || ''), txid: String(x.txid || ''), description: String(x.desc || '') })); renderDb(); }
+  } catch (e) { console.warn('Spreadsheet gagal dimuat', e); }
+}
+function renderDb() {
+  const tb = document.getElementById('dbBody'); if (!tb) return; tb.innerHTML = '';
+  if (!DBS.testnet.length) { const tr = document.createElement('tr'), td = document.createElement('td'); td.colSpan = 3; td.textContent = L2('Memuat data atau database kosong...', 'Loading data or database is empty...'); tr.appendChild(td); tb.appendChild(tr); return; }
+  DBS.testnet.forEach(x => { const tr = document.createElement('tr'); [x.description, x.txid, x.hash].forEach(v => { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); }); tb.appendChild(tr); });
+}
+function toggleSaveMenu() { document.getElementById('saveFields').style.display = document.getElementById('saveChk').checked ? 'block' : 'none'; }
+async function submitAutoSaveData() {
+  const desc = document.getElementById('autoRegDesc').value.trim(), txid = document.getElementById('autoRegTxid').value.trim(), hash = document.getElementById('autoRegHash').value.trim();
+  if (!desc) { alert(L2('Keterangan Dokumen harus diisi!', 'Document description is required!')); return; }
+  if (DBS.testnet.some(x => x.txid.toLowerCase() === txid.toLowerCase() && x.hash.toLowerCase() === hash.toLowerCase())) { alert(L2('Gagal: TXID dan Hash yang sama sudah tersimpan di Spreadsheet!', 'Failed: this TXID and Hash are already in the Spreadsheet!')); return; }
+  try {
+    await fetch(SHEET_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ desc, txid, hash }) });
+    alert(L2('Data berhasil dikirim ke spreadsheet.', 'Data sent to the spreadsheet.'));
+    document.getElementById('autoRegDesc').value = ''; document.getElementById('saveChk').checked = false; toggleSaveMenu(); document.getElementById('saveBox').style.display = 'none';
+    setTimeout(loadDatabaseFromSpreadsheet, 2500);
+  } catch (e) { alert(L2('Terjadi kesalahan koneksi saat menyimpan ke spreadsheet.', 'Connection error while saving to the spreadsheet.')); }
+}
+(function () { const v = verifyWithExplorer; verifyWithExplorer = async function () {
+  await v.apply(this, arguments);
+  document.getElementById('saveBox').style.display = 'none';
+  if (!NET.electrs) return;
+  const sp = document.querySelector('#verExplorerDetails span[style*="gold"]'), txid = sp ? sp.textContent.trim() : '';
+  const hash = document.getElementById('refHashInput').value.trim().toLowerCase();
+  if (document.getElementById('verStatusCard').classList.contains('valid') && /^[0-9a-f]{64}$/i.test(txid) && !DBS.testnet.some(x => x.txid.toLowerCase() === txid.toLowerCase() && x.hash.toLowerCase() === hash)) {
+    document.getElementById('autoRegTxid').value = txid; document.getElementById('autoRegHash').value = hash; document.getElementById('saveBox').style.display = 'block';
+  }
+}; })();
+(function () { const a = applyInjectLang; applyInjectLang = function () { a(); const f = document.querySelector('[data-i="inFee"]'); if (f) f.textContent = 'Fee (' + NET.unit + ')'; renderDb(); }; })();
+
+function setNetwork(id) {
+  if (liveWalletData.address) walletLogout();   // alamat/kunci jaringan lama tidak boleh terbawa
+  NET = NETS[id];
+  Object.assign(NUSACOIN_PARAMS, { bech32: NET.hrp, pubKeyHash: NET.pkh, scriptHash: NET.sh, wif: NET.wif });
+  API_BASE = NET.explorer; NODE_API = NET.node; verisignDatabase = DBS[id];
+  document.documentElement.dataset.net = id;
+  document.getElementById('btnNetMain').classList.toggle('active', id === 'mainnet');
+  document.getElementById('btnNetTest').classList.toggle('active', id === 'testnet');
+  document.getElementById('issuerAddrInput').placeholder = id === 'mainnet' ? 'nu1q..., N...' : 'tn1q..., m...';
+  document.getElementById('scanBlocksInput').disabled = !!NET.electrs;
+  document.querySelector('#wType option[value="bech32"]').textContent = 'Bech32 (' + NET.hrp + '1q...)';
+  document.querySelector('#wType option[value="p2pkh"]').textContent = id === 'mainnet' ? 'P2PKH (N...)' : 'P2PKH (m/n...)';
+  document.getElementById('testnetDb').style.display = NET.electrs ? 'block' : 'none';
+  ['verStatusCard', 'injResult', 'saveBox'].forEach(x => { document.getElementById(x).style.display = 'none'; });
+  if (NET.electrs) loadDatabaseFromSpreadsheet();
+  applyInjectLang();
+}
+
+    function toggleTheme() {
+      const htmlEl = document.documentElement;
+      const themeIcon = document.getElementById('themeIcon');
+      if (htmlEl.classList.contains('dark')) {
+        htmlEl.classList.remove('dark');
+        themeIcon.className = 'fa-solid fa-moon';
+      } else {
+        htmlEl.classList.add('dark');
+        themeIcon.className = 'fa-solid fa-sun';
+      }
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+
+      const ids = { generator: ['tabBtnGen', 'tab-generator'], verifier: ['tabBtnVer', 'tab-verifier'], inject: ['tabBtnInj', 'tab-inject'] }[tabName];
+      document.getElementById(ids[0]).classList.add('active');
+      document.getElementById(ids[1]).classList.add('active');
+    }
+
+    async function calculateSHA256(file) {
+      const buffer = await file.arrayBuffer();
+      const hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
+      return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function handleGenFileSelect(files) {
+      const t = translations[currentLang];
+      if (!files || files.length === 0) return;
+      const file = files[0];
+      document.getElementById('genResult').style.display = 'block';
+      document.getElementById('genHashOutput').textContent = t.msgComputing;
+      try {
+        const hash = await calculateSHA256(file);
+        document.getElementById('genHashOutput').textContent = hash;
+        setInjectHash(hash, file.name);
+      } catch (err) {
+        document.getElementById('genHashOutput').textContent = t.msgGenFail;
+      }
+    }
+
+    let selectedVerFile = null;
+    async function handleVerFileSelect(files) {
+      if (!files || files.length === 0) return;
+      selectedVerFile = files[0];
+      document.getElementById('verFileText').textContent = `File: ${selectedVerFile.name}`;
+      try {
+        const hash = await calculateSHA256(selectedVerFile);
+        document.getElementById('refHashInput').value = hash;
+      } catch (err) {
+        alert(translations[currentLang].msgGenFail);
+      }
+    }
+
+    // ===== Baca & cocokkan OP_RETURN (format apa pun) =====
+    async function getOpReturns(txid) {
+      try {
+        const j = await readTxVouts(txid); if (!j) return null;
+        const out = [];
+        for (const o of j.vout) {
+          const hex = ((o.scriptPubKey || {}).hex || '').toLowerCase();
+          if (!hex.startsWith('6a')) continue;
+          let i = 2, data = '';
+          while (i < hex.length) {
+            const op = parseInt(hex.substr(i, 2), 16); i += 2;
+            let len;
+            if (op <= 75) len = op;
+            else if (op === 0x4c) { len = parseInt(hex.substr(i, 2), 16); i += 2; }
+            else if (op === 0x4d) { len = parseInt(hex.substr(i + 2, 2) + hex.substr(i, 2), 16); i += 4; }
+            else break;
+            data += hex.substr(i, len * 2); i += len * 2;
+          }
+          out.push(data);
+        }
+        return out;
+      } catch (e) { return null; }
+    }
+    const hexToText = h => (h.match(/../g) || []).map(x => { const c = parseInt(x, 16); return c >= 32 && c < 127 ? String.fromCharCode(c) : '.'; }).join('');
+    // cocok bila data = 32 byte hash mentah, atau teks OP_RETURN memuat hash 64 hex (awalan apa pun)
+    const opMatches = (data, hash) => data === hash || hexToText(data).toLowerCase().includes(hash);
+
+    async function mapPool(items, fn, n = 5) {
+      let i = 0;
+      await Promise.all(Array.from({ length: n }, async () => { while (i < items.length) await fn(items[i++]); }));
+    }
+
+    // Cari TX yang OP_RETURN-nya memuat hash: alamat penerbit dulu, lalu pindai N blok terakhir
+    async function findTxByHash(hash, addrs, nBlocks, progress) {
+      let found = null;
+      const check = async txid => { if (found) return; const ops = await getOpReturns(txid); if (ops && ops.some(d => opMatches(d, hash))) found = txid; };
+      for (const a of addrs) {
+        if (found) break;
+        try {
+          progress('Memeriksa alamat ' + a.slice(0, 12) + '...');
+          const raw = await (await fetch(NET.electrs ? `${NET.electrs}/address/${a}/txs` : `${API_BASE}/ext/getaddresstxs/${a}/0/500`)).json();
+          const arr = Array.isArray(raw) ? raw : (raw.data || raw.records || []);
+          await mapPool([...new Set(arr.map(x => x.txid || (typeof x === 'string' ? x : null)).filter(Boolean))], check);
+        } catch (e) {}
+      }
+      if (!found && nBlocks > 0 && !NET.electrs) {
+        try {
+          const top = parseInt(await (await fetch(`${API_BASE}/api/getblockcount`)).text(), 10);
+          const heights = Array.from({ length: nBlocks }, (_, k) => top - k).filter(h => h >= 0);
+          let done = 0;
+          await mapPool(heights, async h => {
+            if (found) return;
+            try {
+              const bh = (await (await fetch(`${API_BASE}/api/getblockhash?index=${h}`)).text()).replace(/"/g, '').trim();
+              const blk = await (await fetch(`${API_BASE}/api/getblock?hash=${bh}`)).json();
+              await mapPool((blk.tx || []).slice(1).map(x => typeof x === 'string' ? x : x.txid), check, 3);
+            } catch (e) {}
+            progress(`Memindai blok... ${++done}/${heights.length}`);
+          });
+        } catch (e) {}
+      }
+      return found;
+    }
+
+    async function verifyWithExplorer() {
+      const t = translations[currentLang], L = (a, b) => currentLang === 'id' ? a : b;
+      const manualTxid = document.getElementById('manualTxidInput').value.trim().toLowerCase();
+      const hash = document.getElementById('refHashInput').value.trim().toLowerCase();
+      const card = document.getElementById('verStatusCard'), title = document.getElementById('verStatusTitle'), box = document.getElementById('verExplorerDetails');
+      if (!hash) { alert(t.msgFileErr); return; }
+      if (!/^[0-9a-f]{64}$/.test(hash)) { alert(L('Hash harus 64 karakter hex.', 'Hash must be 64 hex characters.')); return; }
+
+      card.className = 'status-card'; card.style.display = 'block';
+      title.innerHTML = `<i class="fa-solid fa-spinner fa-spin" style="color: var(--gold);"></i> ${t.msgChecking}`;
+      box.textContent = t.msgMatching;
+      const show = (ok, text, html) => {
+        card.className = 'status-card ' + (ok ? 'valid' : 'invalid');
+        const c = ok ? 'var(--nux-green)' : '#e74c3c';
+        title.innerHTML = `<i class="fa-solid ${ok ? 'fa-circle-check' : 'fa-circle-xmark'}" style="color:${c}"></i> <span style="color:${c}">${text}</span>`;
+        box.innerHTML = html;
+      };
+
+      let txid = manualTxid, desc = '', dbOnly = false, ops = null;
+      if (txid) {
+        ops = await getOpReturns(txid);
+      } else {
+        const f = verisignDatabase.find(x => x.hash.toLowerCase() === hash);
+        if (f) {
+          const o = await getOpReturns(f.txid);
+          if (!o || o.some(d => opMatches(d, hash))) { txid = f.txid; desc = f.description; ops = o; dbOnly = !o; }
+        }
+        if (!txid) {
+          const addrs = document.getElementById('issuerAddrInput').value.split(/[\s,]+/).filter(Boolean);
+          if (liveWalletData.address && !addrs.includes(liveWalletData.address)) addrs.push(liveWalletData.address);
+          const nBlocks = Math.max(0, parseInt(document.getElementById('scanBlocksInput').value, 10) || 0);
+          txid = await findTxByHash(hash, addrs, nBlocks, m => { box.textContent = m; });
+          if (txid) ops = await getOpReturns(txid);
+        }
+      }
+
+      if (!txid) {
+        show(false, t.msgVerifyFail, L('Hash', 'Hash') + ` <code>${hash}</code> ` + L('tidak ditemukan di OP_RETURN mana pun pada alamat penerbit / blok yang dipindai. Isi TXID, alamat penerbit, atau perbesar jumlah blok.', 'was not found in any OP_RETURN of the scanned issuer addresses / blocks. Enter the TXID, issuer address, or increase the block count.'));
+        return;
+      }
+      let blockInfo = '';
+      try { if (NET.electrs) { const d = await (await fetch(`${NET.electrs}/tx/${txid}`)).json(); if (d && d.status && d.status.block_height !== undefined) blockInfo = `<strong>${t.lblBlock}</strong> ${d.status.block_height}<br>`; } else { const d = await (await fetch(`${API_BASE}/ext/gettx/${txid}`)).json(); if (d && d.tx) blockInfo = `<strong>${t.lblBlock}</strong> ${d.tx.blockindex}<br>`; } } catch (e) {}
+      const head = `<strong>TXID:</strong> <span style="color: var(--gold);">${txid}</span><br>` + (desc ? `<strong>${t.lblDesc}</strong> ${desc}<br>` : '') + blockInfo;
+
+      if (dbOnly) show(true, t.msgVerifySuccess, head + `<strong>${t.lblStatus}</strong> ${t.lblMatchDb} ` + L('(isi OP_RETURN tidak bisa dibaca dari explorer)', '(OP_RETURN could not be read from explorer)'));
+      else if (ops === null) show(false, t.msgVerifyFail, head + L('TX tidak bisa dibaca dari explorer, sehingga isi OP_RETURN tidak dapat dicocokkan dengan hash.', 'The TX could not be read from the explorer, so its OP_RETURN cannot be matched with the hash.'));
+      else if (!ops.some(d => opMatches(d, hash))) show(false, t.msgVerifyFail, head + L('OP_RETURN transaksi ini TIDAK cocok dengan hash file.', 'This transaction OP_RETURN does NOT match the file hash.') + '<br>OP_RETURN: ' + (ops.length ? ops.map(d => `<code>${hexToText(d)}</code>`).join(' ') : L('(tidak ada)', '(none)')) + `<br>Hash: <code>${hash}</code>`);
+      else show(true, t.msgVerifySuccess, head + `<strong>${t.lblConfirm}</strong> ${t.lblOnChainValid} (OP_RETURN = hash)`);
+    }
+    setNetwork('mainnet');
+  </script>
+</body>
+</html>
