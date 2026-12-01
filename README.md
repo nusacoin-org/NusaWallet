@@ -37,7 +37,7 @@ Tab **Dompet** memuat `wallet/index.html` (wallet v4: saldo, kirim, terima + QR,
 Agar tombol *Hubungkan wallet* di sebuah tool berfungsi, halaman tool itu harus memuat satu baris ini di `<head>`,
 sebelum skrip lain (alamat harus satu domain dengan tempat PWA ini di-host):
 
-    <script src="https://www.nusachain.org/wallet/nux-bridge.js"></script>
+    <script src="https://wallet.nusachain.org/wallet/nux-bridge.js"></script>
 
 Lalu buka tool dari tab **Dompet -> Jelajah** (bukan dari kartu DApps yang membuka tab baru).
 Halaman tool di domain yang sama dengan PWA mendapat jembatan otomatis. Situs yang melarang dibuka di iframe
