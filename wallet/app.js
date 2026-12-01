@@ -26,7 +26,7 @@
     'Lanjut':'Continue','Memproses…':'Processing…','Kunci':'Lock','Buka Wallet':'Unlock wallet','Buka':'Unlock','Lupa password? Pulihkan dengan seed phrase / WIF':'Forgot password? Restore with seed phrase / WIF',
     'Cadangkan Private Key':'Back up Private Key','Selesai':'Done','Saya sudah mencadangkan private key':'I have backed up my private key',
     'Tulis WIF ini dan simpan offline. Siapa pun yang memilikinya bisa mengambil dana. Tidak akan ditampilkan lagi kecuali lewat Pengaturan.':'Write this WIF down and keep it offline. Anyone who has it can take your funds. It will not be shown again except via Settings.',
-    "Alamat diturunkan dengan path yang sama dengan web wallet Nusacoin (Bech32: m/84'/662'/0'/0/0, P2PKH: m/44'/662'/0'/0/0). Seed phrase tidak disimpan; hanya private key hasil turunannya yang dienkripsi.":"The address is derived with the same path as the Nusacoin web wallet (Bech32: m/84'/662'/0'/0/0, P2PKH: m/44'/662'/0'/0/0). The seed phrase is not stored; only the derived private key is encrypted.",
+    "Seed phrase tidak disimpan; hanya private key hasil turunannya yang dienkripsi.":"The seed phrase is not stored; only the derived private key is encrypted.",
     'Private key dienkripsi dengan password (PBKDF2 + AES-GCM) dan hanya tersimpan di perangkat ini. Password tidak bisa dipulihkan.':'The private key is encrypted with your password (PBKDF2 + AES-GCM) and stored only on this device. The password cannot be recovered.',
     'Muat ulang':'Refresh','Sembunyikan saldo':'Hide balance','Tampilkan saldo':'Show balance','TOTAL SALDO':'TOTAL BALANCE','Terkonfirmasi':'Confirmed','Tertunda':'Pending','Total diterima: ':'Total received: ',
     'Notifikasi':'Notifications','Dapat pemberitahuan saat koin masuk, selama aplikasi terbuka.':'Get notified when coins arrive, while the app is open.',
@@ -60,7 +60,7 @@
     'Tidak ada UTXO terkonfirmasi yang bisa dibelanjakan.':'No confirmed UTXO available to spend.','Checksum Base58 salah.':'Base58 checksum is wrong.','Checksum alamat bech32 salah.':'Bech32 address checksum is wrong.','Prefix alamat bukan Nusacoin.':'Address prefix is not Nusacoin.',
     'Prefix bech32 bukan Nusacoin.':'Bech32 prefix is not Nusacoin.','Prefix WIF bukan Nusacoin (0x57).':'WIF prefix is not Nusacoin (0x57).','Total output melebihi total input.':'Total outputs exceed total inputs.','Private key di luar rentang.':'Private key is out of range.'
   };
-  const EN_HTML = { browseHint: 'Addresses starting with <b>https://…</b> open full-screen inside the app and can connect to this wallet. Keywords search your tools list; if none match, a web search opens in a new tab. If a page shows blank, that site forbids being opened inside the app; use the “New tab” button. For the Connect wallet button to work, the tools page must load <code>nux-bridge.js</code>.' };
+  const EN_HTML = { browseHint: 'Addresses starting with <b>https://…</b> For the Connect wallet button to work, the tools page must load <code>nux-bridge.js</code>.' };
   let lang = store.get('lang') === 'en' ? 'en' : 'id', theme = store.get('theme') === 'dark' ? 'dark' : 'light';
   const t = s => {
     if (lang !== 'en' || typeof s !== 'string') return s;
