@@ -3,7 +3,7 @@
 Versi web yang bisa dipasang (Progressive Web App) dari aplikasi Android NusaWallet:
 direktori DApps, Toko, Berita, dan **Nusa Wallet** di tab Dompet (buat/impor kunci, saldo, kirim/terima NUX, Jelajah tools).
 
-## 1. Official website wallet.nusachain.org
+## 1. Official website [wallet.nusachain.org](https://wallet.nusachain.org)
 
 ## 2. Pasang sebagai aplikasi
 
