@@ -105,7 +105,7 @@
   };
   const syncFraming = () => document.body.classList.toggle('framing', currentView === 'vBrowse' && !!frame);
   const note = (txt, ok) => { const m = $('msg'); m.hidden = !txt; m.textContent = t(txt) || ''; m.className = 'msg' + (ok ? ' ok' : ''); };
-  const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); Object.assign(e, props); kids.forEach(k => e.append(k)); return e; };
+  const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); Object.assign(e, props); kids.forEach(k => { if (k !== null && k !== undefined) e.append(k); }); return e; };
   const kv = (k, v) => el('div', { className: 'kv' }, el('span', { textContent: t(k) }), el('b', { textContent: v }));
   const trimNum = n => (Math.round(n * 1e8) / 1e8).toString();
   const busy = (btn, on, txt) => { btn.disabled = on; if (txt) btn.textContent = on ? t('Memproses…') : t(txt); };
@@ -323,6 +323,17 @@
 
   // ---------- Jelajah: pencarian & tools ----------
   const getTools = () => { const t = store.get('tools'); return Array.isArray(t) ? t : DEFAULT_TOOLS.slice(); };
+  // Fitur dari folder features/ (daftar dibuat tools/build.py -> features-index.json), tampil otomatis di Jelajah
+  let featureTools = [];
+  async function loadFeatureTools() {
+    try {
+      const r = await fetch(new URL('../features-index.json', location.href).href, { cache: 'no-store' });
+      if (!r.ok) throw new Error(r.status);
+      const list = await r.json();
+      featureTools = list.map(f => ({ name: f.title, url: new URL('../features/' + encodeURIComponent(f.file), location.href).href, feature: true }));
+    } catch (_) { featureTools = []; }
+    if (currentView === 'vBrowse') renderTools();
+  }
   const domainLike = v => /^[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i.test(v);
   const webSearchUrl = q => 'https://duckduckgo.com/?q=' + encodeURIComponent(q);
   const openTab = u => window.open(u, '_blank', 'noopener,noreferrer');
@@ -331,10 +342,10 @@
   function renderTools() {
     const q = $('bQ').value.trim().toLowerCase(), box = $('bList'); box.textContent = '';
     const isUrl = /^https:\/\//i.test(q) || domainLike(q);
-    const tools = getTools(), shown = tools.map((t, i) => ({ t, i })).filter(x => !q || isUrl || (x.t.name + ' ' + x.t.url).toLowerCase().includes(q));
+    const tools = featureTools.map(t => ({ t, i: -1 })).concat(getTools().map((t, i) => ({ t, i }))), shown = tools.filter(x => !q || isUrl || (x.t.name + ' ' + x.t.url).toLowerCase().includes(q));
     shown.forEach(({ t: tl, i }) => box.append(el('div', { className: 'tool' },
       el('span', { onclick: () => openUrl(tl.url) }, el('b', { textContent: tl.name }), el('small', { textContent: tl.url })),
-      el('button', { className: 'danger', style: 'width:auto;margin:0', textContent: t('Hapus'), onclick: async e => { e.stopPropagation(); if (await ask('Hapus “' + tl.name + '” dari daftar tools?')) { const a = getTools(); a.splice(i, 1); store.set('tools', a); renderTools(); } } }))));
+      tl.feature ? null : el('button', { className: 'danger', style: 'width:auto;margin:0', textContent: t('Hapus'), onclick: async e => { e.stopPropagation(); if (await ask('Hapus “' + tl.name + '” dari daftar tools?')) { const a = getTools(); a.splice(i, 1); store.set('tools', a); renderTools(); } } }))));
     if (!shown.length && !q) box.append(el('small', { textContent: t('Belum ada tools. Buka sebuah alamat lalu tekan “Simpan”.') }));
     if (q && !isUrl) box.append(el('div', { className: 'tool' }, el('span', { onclick: () => openTab(webSearchUrl($('bQ').value.trim())) }, el('b', { textContent: t('Cari di web: ') + $('bQ').value.trim() }), el('small', { textContent: t('Dibuka di tab baru (DuckDuckGo)') }))));
   }
@@ -353,7 +364,7 @@
   function openUrl(u) {
     note('');
     let url; try { url = new URL(u); } catch (_) { return note('Alamat tidak valid.'); }
-    if (url.protocol !== 'https:') return note('Hanya alamat https:// yang bisa dibuka di dalam aplikasi.');
+    if (url.protocol !== 'https:' && url.origin !== location.origin) return note('Hanya alamat https:// yang bisa dibuka di dalam aplikasi.');
     closeFrame(); frameUrl = url.href;
     frame = document.createElement('iframe');
     frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals');
@@ -377,6 +388,8 @@
       const s = d.createElement('script'); s.src = new URL('nux-bridge.js', location.href).href; (d.head || d.documentElement).appendChild(s);
     } catch (_) { /* beda origin: halaman harus memuat nux-bridge.js sendiri */ }
   }
+  window.nusaOpenTool = u => { if (!wallet) return false; try { note(''); renderTools(); show('vBrowse'); openUrl(u); return true; } catch (_) { return false; } };
+  loadFeatureTools();
   $('bClose').onclick = closeFrame;
   $('bExt').onclick = () => { if (frameUrl) openTab(frameUrl); };
   $('bSave').onclick = async () => {

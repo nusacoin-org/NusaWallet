@@ -2049,6 +2049,15 @@
 
     // Modal fitur layar penuh (tombol Back Android menutupnya)
     function openFeature(f) {
+        // Lewat Dompet -> Jelajah agar tombol "Hubungkan wallet" tersambung (wallet harus sudah dibuka kuncinya)
+        try {
+            const wf = document.getElementById('iframe-wallet');
+            const url = new URL('features/' + encodeURIComponent(f.file), location.href).href;
+            if (wf && wf.contentWindow && typeof wf.contentWindow.nusaOpenTool === 'function' && wf.contentWindow.nusaOpenTool(url)) {
+                switchTab('wallet', 'local:nusacard');
+                return;
+            }
+        } catch (_) {}
         const en = currentLang === 'en';
         document.getElementById('featureModalTitle').textContent = en ? f.titleEn : f.title;
         document.getElementById('featureModalIcon').className = (f.icon || 'fa-solid fa-puzzle-piece') + ' text-amber-400';

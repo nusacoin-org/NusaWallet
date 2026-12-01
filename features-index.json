@@ -1,1 +1,170 @@
-[]
+[
+  {
+    "file": "Angpao-THR.html",
+    "title": "Angpao / THR Digital",
+    "titleEn": "Digital Angpao / THR",
+    "desc": "Amplop digital berisi NUX, dibagikan lewat QR",
+    "descEn": "Digital envelopes of NUX shared via QR",
+    "icon": "fa-solid fa-envelope-open-text"
+  },
+  {
+    "file": "Berburu-Harta-Karun.html",
+    "title": "Berburu Harta Karun",
+    "titleEn": "Treasure Hunt",
+    "desc": "Harta NUX tersembunyi di QR, yang pertama memindai menang",
+    "descEn": "NUX treasure hidden in QR codes, first scan wins",
+    "icon": "fa-solid fa-gem"
+  },
+  {
+    "file": "Certificate.html",
+    "title": "Sertifikat Digital",
+    "titleEn": "Digital Certificate",
+    "desc": "Catat hash sertifikat ke blockchain",
+    "descEn": "Record certificate hashes on the blockchain",
+    "icon": "fa-solid fa-certificate"
+  },
+  {
+    "file": "Donasi.html",
+    "title": "Donasi Transparan",
+    "titleEn": "Transparent Donations",
+    "desc": "Pemasukan dan penyaluran dana terbaca dari blockchain",
+    "descEn": "Donation inflow and outflow readable on-chain",
+    "icon": "fa-solid fa-hand-holding-heart"
+  },
+  {
+    "file": "Inject-Data.html",
+    "title": "Inject Data OP_RETURN",
+    "titleEn": "Inject Data OP_RETURN",
+    "desc": "Tulis teks, hex, atau hash berkas ke blockchain",
+    "descEn": "Write text, hex, or file hashes to the blockchain",
+    "icon": "fa-solid fa-database"
+  },
+  {
+    "file": "Inject-Silsilah-Keluarga.html",
+    "title": "Silsilah Keluarga",
+    "titleEn": "Family Tree",
+    "desc": "Catat hash silsilah keluarga ke blockchain",
+    "descEn": "Record family tree hashes on the blockchain",
+    "icon": "fa-solid fa-sitemap"
+  },
+  {
+    "file": "Jejak-Revisi-DED.html",
+    "title": "Jejak Revisi",
+    "titleEn": "Revision Trail",
+    "desc": "Catat revisi gambar kerja, RAB, dan dokumen tender",
+    "descEn": "Log revisions of drawings, budgets, and tender documents",
+    "icon": "fa-solid fa-code-compare"
+  },
+  {
+    "file": "Kas-RT-Koperasi.html",
+    "title": "Kas RT / Koperasi",
+    "titleEn": "Community Cash Book",
+    "desc": "Iuran dan pengeluaran tercatat di blockchain",
+    "descEn": "Dues and expenses recorded on-chain",
+    "icon": "fa-solid fa-wallet"
+  },
+  {
+    "file": "Kwitansi-Nusachain.html",
+    "title": "Kwitansi Blockchain",
+    "titleEn": "Blockchain Receipt",
+    "desc": "Kwitansi dengan hash tercatat di blockchain",
+    "descEn": "Receipts with hashes recorded on-chain",
+    "icon": "fa-solid fa-receipt"
+  },
+  {
+    "file": "Notaris.html",
+    "title": "Notaris Dokumen",
+    "titleEn": "Document Notary",
+    "desc": "Bukti dokumen ada pada waktu tertentu",
+    "descEn": "Proof a document existed at a given time",
+    "icon": "fa-solid fa-stamp"
+  },
+  {
+    "file": "Paya-Chain.html",
+    "title": "Paya-Chain Explorer",
+    "titleEn": "Paya-Chain Explorer",
+    "desc": "Verifikasi dokumen dan pencocokan OP_RETURN",
+    "descEn": "Document verification and OP_RETURN matching",
+    "icon": "fa-solid fa-magnifying-glass-chart"
+  },
+  {
+    "file": "PBNU-Pendataan-Ranting.html",
+    "title": "Pendataan Ranting PBNU",
+    "titleEn": "PBNU Branch Registry",
+    "desc": "Injeksi data ranting dari Excel ke blockchain",
+    "descEn": "Inject branch data from Excel to the blockchain",
+    "icon": "fa-solid fa-people-group"
+  },
+  {
+    "file": "Pencatatan-Waris-Nusachain.html",
+    "title": "Pencatatan Waris",
+    "titleEn": "Inheritance Records",
+    "desc": "Catat keberadaan dan keutuhan dokumen waris",
+    "descEn": "Record existence and integrity of inheritance documents",
+    "icon": "fa-solid fa-scroll"
+  },
+  {
+    "file": "Pengirim-Massal.html",
+    "title": "Pengirim Massal",
+    "titleEn": "Bulk Sender",
+    "desc": "Kirim NUX ke banyak alamat dari daftar CSV",
+    "descEn": "Send NUX to many addresses from a CSV list",
+    "icon": "fa-solid fa-paper-plane"
+  },
+  {
+    "file": "Split-UTXO.html",
+    "title": "Pemecah UTXO",
+    "titleEn": "UTXO Splitter",
+    "desc": "Pecah UTXO menjadi banyak UTXO kecil",
+    "descEn": "Split UTXOs into many small ones",
+    "icon": "fa-solid fa-scissors"
+  },
+  {
+    "file": "Tanda-Tangan-Wallet.html",
+    "title": "Tanda Tangan Wallet",
+    "titleEn": "Wallet Signature",
+    "desc": "Buktikan kepemilikan alamat tanpa kirim koin",
+    "descEn": "Prove address ownership without sending coins",
+    "icon": "fa-solid fa-signature"
+  },
+  {
+    "file": "Tiket-Event.html",
+    "title": "Tiket Event",
+    "titleEn": "Event Tickets",
+    "desc": "Tiket event berbasis UTXO dengan QR",
+    "descEn": "UTXO-based event tickets with QR",
+    "icon": "fa-solid fa-ticket"
+  },
+  {
+    "file": "Traceability.html",
+    "title": "Pelacakan Produk",
+    "titleEn": "Product Traceability",
+    "desc": "Riwayat produksi produk, scan QR di kemasan",
+    "descEn": "Production history, scan the QR on packaging",
+    "icon": "fa-solid fa-boxes-packing"
+  },
+  {
+    "file": "Univ-Chain.html",
+    "title": "Univ-Chain",
+    "titleEn": "Univ-Chain",
+    "desc": "Pencatatan akademik Universitas Nusa di blockchain",
+    "descEn": "Universitas Nusa academic records on-chain",
+    "icon": "fa-solid fa-graduation-cap"
+  },
+  {
+    "file": "VeriSign.html",
+    "title": "VeriSign",
+    "titleEn": "VeriSign",
+    "desc": "Hash SHA-256, verifikasi dokumen, integrasi explorer",
+    "descEn": "SHA-256 hashing, document verification, explorer link",
+    "icon": "fa-solid fa-file-contract"
+  },
+  {
+    "file": "Voting.html",
+    "title": "Voting",
+    "titleEn": "Voting",
+    "desc": "Satu UTXO satu suara, hasil terbaca di blockchain",
+    "descEn": "One UTXO, one vote, results readable on-chain",
+    "icon": "fa-solid fa-check-to-slot"
+  }
+]
