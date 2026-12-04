@@ -1,7 +1,8 @@
 name: Build PWA
 on:
   push:
-    branches: [main]
+    branches: [main, master]
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
