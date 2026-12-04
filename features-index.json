@@ -166,5 +166,13 @@
     "desc": "Satu UTXO satu suara, hasil terbaca di blockchain",
     "descEn": "One UTXO, one vote, results readable on-chain",
     "icon": "fa-solid fa-check-to-slot"
+  },
+  {
+    "file": "Detektif.html",
+    "title": "Detektif - Penelusur OP_RETURN Nusachain",
+    "titleEn": "Detektif - Penelusur OP_RETURN Nusachain",
+    "desc": "",
+    "descEn": "",
+    "icon": "fa-solid fa-puzzle-piece"
   }
 ]
